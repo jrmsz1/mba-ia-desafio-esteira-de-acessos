@@ -1,11 +1,8 @@
 {
   "projeto": "esteira-de-acessos",
-  "gate_atual": "GATE03",
-  "veredito": "PASS_GATE03",
+  "gate_atual": "GATE04",
+  "veredito": "PASS_GATE04",
   "pendente": [
-    "README final",
-    "certificação em clone limpo",
-    "segunda avaliação independente",
     "publicação com autorização"
   ],
   "base": {
@@ -27,6 +24,7 @@
     "GATE01": "aprovado",
     "GATE02": "aprovado",
     "GATE03": "aprovado",
-    "GATE04": "não iniciado"
-  }
+    "GATE04": "aprovado"
+  },
+  "commit_avaliado": "3b866fbf605c86c920d0ff77121409df88669c0f"
 }

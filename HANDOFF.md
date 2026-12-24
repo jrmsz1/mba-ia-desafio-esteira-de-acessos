@@ -16,11 +16,13 @@ Branch `main` do repositório local. Nada publicado; não há fork. Push só com
 - [x] `PASS_GATE02`
 - [x] GATE03: agente, MCP, grafo, API e trilha; fluxo do avaliador com Gemini real; avaliação independente rodada 01 PASS; correções aplicadas
 - [x] `PASS_GATE03`
-- [ ] GATE04, aguardando autorização
+- [x] GATE04: README final, clone limpo, segurança; avaliação rodada 01 FAIL, corrigida; rodada 02 PASS
+- [x] `PASS_GATE04`
+- [ ] Fork e publicação, aguardando autorização
 
 ## Para continuar
 
-1. Começar o GATE04 por `docs/implementation-plan.md`. Combinar antes as chamadas ao Gemini: o fluxo gasta cerca de 9, e uma avaliação independente até 15.
+1. Falta só publicar: criar o fork público, enviar a `main` e conferir com `scripts/integridade.py` num clone do fork. Registro em `docs/gates/GATE04.md`.
 2. Testes: `uv run pytest`, cerca de 10 minutos, sem gastar cota. Eles sobem os próprios serviços: as portas 8100, 8765 e 8001 precisam estar livres.
    Fluxo do avaliador com o Gemini real: `uv run python scripts/fluxo_avaliador.py`.
 3. Para repetir as provas do GATE01: os comandos estão em `docs/gates/GATE01.md`. O do Gemini está travado, porque as duas chamadas autorizadas já foram usadas.

@@ -1,6 +1,6 @@
 # Arquitetura
 
-Monólito modular em Python 3.12, com um processo de API na porta 8000. Situação: implementada. Registros: [GATE01](gates/GATE01.md), [GATE02](gates/GATE02.md) e [GATE03](gates/GATE03.md).
+Monólito modular em Python 3.12, com um processo de API na porta 8000. Situação: implementada. Registros: [GATE01](gates/GATE01.md), [GATE02](gates/GATE02.md), [GATE03](gates/GATE03.md) e [GATE04](gates/GATE04.md).
 
 O modelo lê o pedido, a política decide o acesso e o código garante que ele aconteça uma vez só.
 
