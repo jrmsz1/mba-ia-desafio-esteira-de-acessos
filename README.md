@@ -237,9 +237,12 @@ Ctrl+C encerra cada um. Um pedido que espera resposta continua de onde parou qua
 A página `http://localhost:8000/docs` permite chamar todas as rotas pelo navegador. No terminal, em bash:
 
 ```bash
-curl -X POST http://localhost:8000/pedidos -H "Content-Type: application/json" \
-  -d '{"texto": "Admissão da Carla Mendes, engenheira de software plena no time de Risco."}'
+curl -X POST http://localhost:8000/pedidos -H "Content-Type: application/json" -d @- <<'FIM'
+{"texto": "Admissão da Carla Mendes, engenheira de software plena no time de Risco."}
+FIM
 ```
+
+O corpo vai pela entrada padrão porque, no Git Bash do Windows, o `curl` corrompe acentos passados como argumento e a API responde `400`.
 
 No PowerShell:
 
