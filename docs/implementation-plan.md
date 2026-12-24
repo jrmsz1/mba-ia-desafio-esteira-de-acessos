@@ -1,6 +1,6 @@
 # Plano de implementação
 
-## GATE02: motor determinístico de acessos
+## GATE02: motor determinístico de acessos (concluído, ver [registro](gates/GATE02.md))
 
 Sem modelo e sem API. Entrada: pedido já canônico. Saída: acessos corretos, provados contra os simuladores.
 
@@ -23,7 +23,7 @@ Provas para sair:
 
 ## GATE03: integração
 
-Agente Gemini, cliente MCP, grafo completo, pendências, API, trilha, retomada após queda e avaliação por contexto independente. Desenvolver com `gemini-3.5-flash-lite` e validar também com `gemini-3.8-flash`. Pontos abertos: repetição limitada para saída inválida do modelo; medir a troca de cargo e nível com várias frases, dentro de um limite de chamadas combinado.
+Agente Gemini, cliente MCP, grafo completo, pendências, API, trilha, retomada após queda e avaliação por contexto independente. Desenvolver com `gemini-3.5-flash-lite` e validar também com `gemini-3.8-flash`. Herdado do GATE02: conferir o homônimo também no diretório, tratar `ConflitoDeIdentidade` no grafo e só marcar `concluido` com reconciliação conforme. Pontos abertos: repetição limitada para saída inválida do modelo; medir a troca de cargo e nível com várias frases, dentro de um limite de chamadas combinado.
 
 ## GATE04: certificação
 

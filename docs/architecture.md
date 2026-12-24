@@ -1,6 +1,6 @@
 # Arquitetura
 
-Monólito modular em Python 3.12, com um processo de API na porta 8000. Situação: planejada; só o mecanismo do ADK foi provado (ver [GATE01](gates/GATE01.md)).
+Monólito modular em Python 3.12, com um processo de API na porta 8000. Situação: `domain/`, `persistence/`, `adapters/`, `application/motor.py` e o trecho determinístico de `workflows/` existem e estão provados ([GATE02](gates/GATE02.md)). Agente, MCP, API e plugin são do GATE03.
 
 O modelo lê o pedido, a política decide o acesso e o código garante que ele aconteça uma vez só.
 

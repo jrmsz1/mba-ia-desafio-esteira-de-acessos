@@ -1,7 +1,7 @@
 {
   "projeto": "esteira-de-acessos",
-  "gate_atual": "GATE01",
-  "veredito": "PASS_GATE01",
+  "gate_atual": "GATE02",
+  "veredito": "PASS_GATE02",
   "pendente": [],
   "base": {
     "commit": "9acdff9c08c2ad96c88c8c4a427e42e9c7823b4e",
@@ -20,7 +20,7 @@
   "publicado": false,
   "gates": {
     "GATE01": "aprovado",
-    "GATE02": "não iniciado",
+    "GATE02": "aprovado",
     "GATE03": "não iniciado",
     "GATE04": "não iniciado"
   }

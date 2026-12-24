@@ -12,12 +12,14 @@ Repositório local: `C:\Projetos\FullCycle\mba-ia-desafio-esteira-de-acessos`, b
 - [x] Arquitetura, workflow, idempotência, ADRs, matriz e plano
 - [x] Gemini real: 2 de 2 chamadas usadas, `gemini-3.5-flash-lite` escolhido
 - [x] `PASS_GATE01`
-- [ ] GATE02, aguardando autorização
+- [x] GATE02: motor, adaptadores, registro de operações e revogação; 91 testes
+- [x] `PASS_GATE02`
+- [ ] GATE03, aguardando autorização
 
 ## Para continuar
 
-1. Começar o GATE02 por `docs/implementation-plan.md`. Ele não usa o Gemini.
-2. Subir os serviços, cada um num terminal, na raiz: `uv run nimbus-sistemas` e `uv run nimbus-diretorio`.
+1. Começar o GATE03 por `docs/implementation-plan.md`. Combinar antes quantas chamadas ao Gemini ele pode fazer.
+2. Testes: `uv run pytest`, cerca de 7 minutos. Eles sobem e apagam o próprio `nimbus-sistemas`; a porta 8100 precisa estar livre.
 3. Para repetir as provas do GATE01: os comandos estão em `docs/gates/GATE01.md`. O do Gemini está travado, porque as duas chamadas autorizadas já foram usadas.
 
 No Windows, use `PYTHONUTF8=1` para os scripts de diagnóstico mostrarem acentos.

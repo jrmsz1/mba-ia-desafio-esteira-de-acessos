@@ -1,6 +1,6 @@
 # Idempotência e reconciliação
 
-Base: leitura de `nimbus/sistemas.py` e provas em `scripts/gate01/contratos.py`.
+Implementado em `nimbus_app/application/motor.py` (`_ate_confirmar`) e `nimbus_app/adapters/sistemas.py`. Base: leitura de `nimbus/sistemas.py` e provas em `scripts/gate01/contratos.py` e `tests/test_motor.py`.
 
 ## Fatos provados
 
@@ -21,9 +21,10 @@ stateDiagram-v2
   AWAITING_APPROVAL --> PLANNED: aprovado
   AWAITING_APPROVAL --> SKIPPED_DENIED: recusado
   PLANNED --> IN_PROGRESS
-  IN_PROGRESS --> SUCCEEDED: confirmado
-  IN_PROGRESS --> RECONCILING: 504, timeout, conexão perdida
-  IN_PROGRESS --> RETRY_PENDING: 503
+  PLANNED --> SUCCEEDED: a leitura mostra que já estava
+  IN_PROGRESS --> RECONCILING: 2xx, 504, timeout, conexão perdida
+  IN_PROGRESS --> RETRY_PENDING: 503, conexão recusada
+  IN_PROGRESS --> FAILED: recusa definitiva, como 422
   RECONCILING --> SUCCEEDED: a leitura mostra o efeito
   RECONCILING --> RETRY_PENDING: a leitura não mostra
   RETRY_PENDING --> IN_PROGRESS
@@ -34,7 +35,7 @@ stateDiagram-v2
 
 ## Regra geral
 
-Toda criação segue a mesma ordem: ler; se já existe, registrar sem escrever; se não existe, escrever; se o resultado for ambíguo, ler de novo antes de qualquer repetição.
+Um só ciclo para criar e revogar, nos quatro sistemas: ler; se já está como deve, encerrar; se não, escrever e voltar a ler. **Nem um `201` encerra a operação: só a leitura.** Consulta sem resposta é "não sei", nunca "não tem".
 
 | Sistema | Criar | Resultado ambíguo | Remover |
 |---|---|---|---|
@@ -45,15 +46,16 @@ Toda criação segue a mesma ordem: ler; se já existe, registrar sem escrever; 
 
 - **Chat também lê antes.** A chave protege a repetição dentro do pedido, mas não um segundo pedido igual, que teria outra chave e duplicaria. A remoção também apaga as chaves.
 - **Nuvem é um recurso por vez.** Assim, entre a leitura e a escrita não há outra escrita nossa para o mesmo papel.
-- **Desligamento:** GitHub e chat são percorridos por todos os times e canais da política. Na nuvem sai tudo o que a leitura mostrar para o e-mail, mesmo fora da política.
+- **Silêncio na nuvem:** depois de uma criação sem confirmação, o código só observa por 3 s antes de poder escrever de novo. O mesmo vale para uma operação encontrada em curso depois de uma queda.
+- **Desligamento:** cada ramo primeiro descobre o que a pessoa tem e só remove isso. GitHub e chat são percorridos por todos os times e canais da política. Na nuvem sai tudo o que a leitura mostrar para o e-mail, mesmo fora da política ou repetido.
 
 ## Conta que já existia
 
-Uma conta de e-mail anterior à primeira tentativa pode ser de um homônimo: "Ana Maria Souza" e "Ana Souza" dão o mesmo endereço, e a consulta de e-mail não traz o nome. Antes de escrever, o código consulta o e-mail no diretório e nos pedidos anteriores. Se algum indicar outra pessoa, o pedido falha sem conceder nada. Se nenhum indicar conflito, a conta é adotada e a trilha registra que já existia.
+Uma conta de e-mail anterior à primeira tentativa pode ser de um homônimo: "Ana Maria Souza" e "Ana Souza" dão o mesmo endereço, e a consulta de e-mail não traz o nome. Antes de escrever, o código consulta o e-mail nos pedidos anteriores (GATE02) e no diretório (a fazer no GATE03). Se algum indicar outra pessoa, o pedido falha sem conceder nada. Se nenhum indicar conflito, a conta é adotada e a trilha registra que já existia.
 
 ## Prazos e repetição
 
-Espera de leitura longa (60 s), porque o servidor sempre responde. Repetição com espera crescente de 0,2 s a 5 s, limitada por prazo de operação de 5 minutos e não por poucas tentativas: o enunciado manda insistir. Esgotado o prazo, `falhou`, com o que falta na trilha. Os valores serão medidos no GATE02.
+Espera de leitura longa (60 s), porque o servidor sempre responde. Repetição com espera crescente de 0,2 s a 5 s, limitada por prazo de operação de 5 minutos e não por poucas tentativas: o enunciado manda insistir. Esgotado o prazo, a operação fica `FAILED` e a reconciliação não autoriza concluir. Os valores estão em `Prazos` e bastaram em todos os cenários provados.
 
 ## Limites reais
 
