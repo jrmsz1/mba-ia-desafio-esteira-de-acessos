@@ -3,7 +3,7 @@
   "gate_atual": "GATE04",
   "veredito": "PASS_GATE04",
   "pendente": [
-    "publicação com autorização"
+    "enviar o link na plataforma do curso"
   ],
   "base": {
     "commit": "9acdff9c08c2ad96c88c8c4a427e42e9c7823b4e",
@@ -19,12 +19,14 @@
     "candidato_validacao": "gemini-3.8-flash"
   },
   "criterios_funcionais_comprovados": 22,
-  "publicado": false,
+  "publicado": true,
   "gates": {
     "GATE01": "aprovado",
     "GATE02": "aprovado",
     "GATE03": "aprovado",
     "GATE04": "aprovado"
   },
-  "commit_avaliado": "3b866fbf605c86c920d0ff77121409df88669c0f"
+  "commit_avaliado": "3b866fbf605c86c920d0ff77121409df88669c0f",
+  "fork": "https://github.com/jrmsz1/mba-ia-desafio-esteira-de-acessos",
+  "commit_publicado": "e8cfe140dec1f6d4c138de80b183e58ca96f9874"
 }

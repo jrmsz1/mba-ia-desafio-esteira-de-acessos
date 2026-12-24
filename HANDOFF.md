@@ -1,6 +1,6 @@
 # Retomada
 
-Branch `main` do repositório local. Nada publicado; não há fork. Push só com autorização do proprietário.
+Publicado em https://github.com/jrmsz1/mba-ia-desafio-esteira-de-acessos, branch `main` (`origin`). O `upstream` é o repositório oficial, com push desligado. Cada novo push precisa de autorização do proprietário.
 
 ## Pontos de controle
 
@@ -18,11 +18,12 @@ Branch `main` do repositório local. Nada publicado; não há fork. Push só com
 - [x] `PASS_GATE03`
 - [x] GATE04: README final, clone limpo, segurança; avaliação rodada 01 FAIL, corrigida; rodada 02 PASS
 - [x] `PASS_GATE04`
-- [ ] Fork e publicação, aguardando autorização
+- [x] 2026-12-24 Fork público criado e `main` enviada em `e8cfe14`, conferida num clone do fork
+- [ ] Enviar o link do fork na plataforma do curso (só o proprietário)
 
 ## Para continuar
 
-1. Falta só publicar: criar o fork público, enviar a `main` e conferir com `scripts/integridade.py` num clone do fork. Registro em `docs/gates/GATE04.md`.
+1. O trabalho está concluído. Os commits depois de `e8cfe14` só atualizam estes registros. O código avaliado é o `3b866fb`; os achados que ficaram estão em `docs/gates/GATE04.md`.
 2. Testes: `uv run pytest`, cerca de 10 minutos, sem gastar cota. Eles sobem os próprios serviços: as portas 8100, 8765 e 8001 precisam estar livres.
    Fluxo do avaliador com o Gemini real: `uv run python scripts/fluxo_avaliador.py`.
 3. Para repetir as provas do GATE01: os comandos estão em `docs/gates/GATE01.md`. O do Gemini está travado, porque as duas chamadas autorizadas já foram usadas.

@@ -25,7 +25,7 @@ Provas para sair:
 
 Agente Gemini, cliente MCP, grafo completo, pendências, API, trilha, retomada após queda e avaliação por contexto independente.
 
-## GATE04: certificação (concluído, falta publicar; ver [registro](gates/GATE04.md))
+## GATE04: certificação (concluído e publicado, ver [registro](gates/GATE04.md))
 
 1. README final com Arquitetura, Garantias e Como rodar, apontando trechos que existem.
 2. Clone limpo, `.env` a partir do `.env.example`, os 12 passos e os 27 critérios. O fluxo gasta cerca de 9 chamadas ao Gemini.

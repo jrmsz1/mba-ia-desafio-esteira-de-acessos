@@ -30,4 +30,4 @@ Estados: **comprovado** (observado no produto, com a API, os serviços oficiais 
 | CA-24 | Trilha com pedido, decisão e chamadas | 11 | `observability/` | GATE03 | Comprovado |
 | CA-25 | Trilha disponível após reinício | 7, 11 | `persistence/` | GATE03 | Comprovado |
 | CA-26 | Rotas seguem o contrato | 2 a 11 | `api/` | GATE03 | Comprovado |
-| CA-27 | README com Arquitetura, Garantias e Como rodar | 12 | README, `scripts/integridade.py` | GATE04 | Comprovado; a publicação do fork depende de autorização |
+| CA-27 | README com Arquitetura, Garantias e Como rodar | 12 | README, `scripts/integridade.py` | GATE04 | Comprovado |

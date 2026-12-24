@@ -1,6 +1,6 @@
 # GATE04: certificação
 
-**Data:** 2026-12-24. **Veredito:** `PASS_GATE04`. A publicação do fork depende de autorização do proprietário.
+**Data:** 2026-12-24. **Veredito:** `PASS_GATE04`. Publicado no mesmo dia, com autorização do proprietário, em https://github.com/jrmsz1/mba-ia-desafio-esteira-de-acessos (`e8cfe14`).
 
 Código do produto avaliado: commit `3b866fb`. Depois dele só mudaram documentos em `docs/`, `HANDOFF.md` e `project-state.json`.
 
