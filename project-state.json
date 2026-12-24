@@ -1,0 +1,19 @@
+{
+  "projeto": "esteira-de-acessos",
+  "gate_atual": "GATE01",
+  "veredito": "INCONCLUSIVE_GATE01",
+  "pendente": ["chave GOOGLE_API_KEY no .env", "teste real do Gemini, no máximo 2 chamadas"],
+  "base": {
+    "commit": "9acdff9c08c2ad96c88c8c4a427e42e9c7823b4e",
+    "protegidos": {
+      "dados": "e14664cf4c2f31085fa6ac157413f2a1ec13d09a",
+      "nimbus": "989b0d6c4d18e57837ba1ecd3b5d502aff0585a8",
+      "testes": "6a52be9383eb083b88c0ae567fda4df973fb4be4"
+    }
+  },
+  "adk": "2.17.1",
+  "modelo_gemini": null,
+  "criterios_funcionais_comprovados": 0,
+  "publicado": false,
+  "gates": {"GATE01": "em andamento", "GATE02": "não iniciado", "GATE03": "não iniciado", "GATE04": "não iniciado"}
+}
