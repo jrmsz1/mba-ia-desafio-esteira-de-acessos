@@ -1,4 +1,4 @@
-"""SQLite do domínio: pedidos, operações e trilha. Autoridade sobre o que foi pedido, decidido e tentado."""
+"""SQLite do domínio: pedidos, pendências, operações e trilha. Autoridade sobre o que foi pedido, decidido e tentado."""
 
 import json
 import sqlite3
@@ -13,10 +13,15 @@ from nimbus_app.domain.politica import Acesso, Sistema
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS pedidos (
-  id TEXT PRIMARY KEY, criado_em TEXT NOT NULL, tipo TEXT NOT NULL, pessoa TEXT NOT NULL, email TEXT NOT NULL,
-  time TEXT, cargo TEXT, nivel TEXT
+  id TEXT PRIMARY KEY, criado_em TEXT NOT NULL, texto TEXT NOT NULL, situacao TEXT NOT NULL,
+  tipo TEXT, pessoa TEXT, email TEXT, time TEXT, cargo TEXT, nivel TEXT
 );
 CREATE INDEX IF NOT EXISTS pedidos_email ON pedidos (email);
+CREATE TABLE IF NOT EXISTS pendencias (
+  id TEXT PRIMARY KEY, pedido_id TEXT NOT NULL REFERENCES pedidos (id), tipo TEXT NOT NULL, dados TEXT NOT NULL,
+  resposta TEXT, criada_em TEXT NOT NULL, respondida_em TEXT
+);
+CREATE INDEX IF NOT EXISTS pendencias_pedido ON pendencias (pedido_id);
 CREATE TABLE IF NOT EXISTS operacoes (
   id TEXT PRIMARY KEY, pedido_id TEXT NOT NULL REFERENCES pedidos (id), acao TEXT NOT NULL, sistema TEXT NOT NULL,
   recurso TEXT NOT NULL, email TEXT NOT NULL, sensivel INTEGER NOT NULL, estado TEXT NOT NULL,
@@ -28,6 +33,10 @@ CREATE TABLE IF NOT EXISTS trilha (
 );
 CREATE INDEX IF NOT EXISTS trilha_pedido ON trilha (pedido_id, seq);
 """
+
+
+PROCESSANDO = "processando"
+CAMPOS = ("tipo", "pessoa", "time", "cargo", "nivel")
 
 
 class TransicaoInvalida(RuntimeError):
@@ -60,14 +69,61 @@ class Banco:
 
     # Pedidos
 
-    def gravar_pedido(self, p: Pedido) -> None:
+    def abrir_pedido(self, pedido_id: str, texto: str) -> None:
+        self._conexao.execute("INSERT INTO pedidos (id, criado_em, texto, situacao) VALUES (?, ?, ?, ?)", (pedido_id, agora(), texto, PROCESSANDO))
+
+    def gravar_campos(self, pedido_id: str, campos: dict[str, str | None]) -> None:
+        """O que já se sabe do pedido, com ids do diretório. Só entra o que foi conferido."""
         self._conexao.execute(
-            "INSERT OR IGNORE INTO pedidos VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (p.id, agora(), p.tipo, p.pessoa, p.email, p.time, p.cargo, p.nivel),
+            "UPDATE pedidos SET tipo = :tipo, pessoa = :pessoa, time = :time, cargo = :cargo, nivel = :nivel WHERE id = :id",
+            {c: campos.get(c) for c in CAMPOS} | {"id": pedido_id},
         )
+
+    def gravar_pedido(self, p: Pedido) -> None:
+        """Fixa o pedido completo. A partir daqui o e-mail conta para detectar homônimo."""
+        self._conexao.execute(
+            "INSERT INTO pedidos VALUES (:id, :em, '', :situacao, :tipo, :pessoa, :email, :time, :cargo, :nivel)"
+            " ON CONFLICT (id) DO UPDATE SET tipo = :tipo, pessoa = :pessoa, email = :email, time = :time, cargo = :cargo, nivel = :nivel",
+            vars(p) | {"em": agora(), "situacao": PROCESSANDO},
+        )
+
+    def pedido(self, pedido_id: str) -> dict[str, Any] | None:
+        linha = self._conexao.execute("SELECT * FROM pedidos WHERE id = ?", (pedido_id,)).fetchone()
+        return dict(linha) if linha else None
+
+    def mudar_situacao(self, pedido_id: str, situacao: str) -> None:
+        self._conexao.execute("UPDATE pedidos SET situacao = ? WHERE id = ?", (situacao, pedido_id))
+
+    def pedidos_em(self, situacao: str) -> list[str]:
+        return [r["id"] for r in self._conexao.execute("SELECT id FROM pedidos WHERE situacao = ? ORDER BY criado_em", (situacao,))]
 
     def nomes_com_email(self, email: str) -> set[str]:
         return {r["pessoa"] for r in self._conexao.execute("SELECT pessoa FROM pedidos WHERE email = ?", (email,))}
+
+    # Pendências
+
+    def abrir_pendencia(self, pedido_id: str, pendencia_id: str, dados: dict[str, Any]) -> None:
+        """Repetir com o mesmo id não reabre uma pendência já respondida."""
+        self._conexao.execute(
+            "INSERT OR IGNORE INTO pendencias (id, pedido_id, tipo, dados, criada_em) VALUES (?, ?, ?, ?, ?)",
+            (pendencia_id, pedido_id, dados["tipo"], json.dumps(dados, ensure_ascii=False), agora()),
+        )
+
+    def pendencia_aberta(self, pedido_id: str) -> dict[str, Any] | None:
+        linha = self._conexao.execute("SELECT id, dados FROM pendencias WHERE pedido_id = ? AND resposta IS NULL", (pedido_id,)).fetchone()
+        return {"id": linha["id"], **json.loads(linha["dados"])} if linha else None
+
+    def consumir_pendencia(self, pedido_id: str, pendencia_id: str, resposta: dict[str, Any]) -> bool:
+        """Verdadeiro uma única vez por pendência. A condição e a gravação são um comando só: duas respostas não passam."""
+        cursor = self._conexao.execute(
+            "UPDATE pendencias SET resposta = ?, respondida_em = ? WHERE id = ? AND pedido_id = ? AND resposta IS NULL",
+            (json.dumps(resposta, ensure_ascii=False), agora(), pendencia_id, pedido_id),
+        )
+        return cursor.rowcount == 1
+
+    def respostas(self, pedido_id: str) -> dict[str, dict[str, Any]]:
+        linhas = self._conexao.execute("SELECT id, resposta FROM pendencias WHERE pedido_id = ? AND resposta IS NOT NULL", (pedido_id,))
+        return {r["id"]: json.loads(r["resposta"]) for r in linhas}
 
     # Operações
 

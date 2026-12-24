@@ -54,10 +54,11 @@ class Motor:
         self.banco.planejar(operacoes)
         self.banco.registrar(pedido.id, "plano", {"tipo": pedido.tipo, "operacoes": [{"id": o.id, "sensivel": o.sensivel} for o in operacoes]})
 
-    def decidir(self, pedido_id: str, aprovado: bool) -> list[Operacao]:
+    def decidir(self, pedido_id: str, aprovado: bool, gestor: dict[str, str] | None = None) -> list[Operacao]:
         """Só True aprova: qualquer outro valor recusa."""
         operacoes = self.banco.decidir_sensiveis(pedido_id, aprovado is True)
-        self.banco.registrar(pedido_id, "decisao_do_gestor", {"aprovado": aprovado is True, "operacoes": [o.id for o in operacoes]})
+        detalhe = {"aprovado": aprovado is True, "gestor": gestor, "operacoes": [o.id for o in operacoes]}
+        self.banco.registrar(pedido_id, "decisao_do_gestor", detalhe)
         return operacoes
 
     # Execução de um ramo
