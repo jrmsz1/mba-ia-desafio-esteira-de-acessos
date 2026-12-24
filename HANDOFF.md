@@ -23,10 +23,20 @@ Publicado em https://github.com/jrmsz1/mba-ia-desafio-esteira-de-acessos, branch
 
 ## Para continuar
 
-1. O trabalho está concluído. Os commits depois de `e8cfe14` só atualizam estes registros. O código avaliado é o `3b866fb`; os achados que ficaram estão em `docs/gates/GATE04.md`.
-2. Testes: `uv run pytest`, cerca de 10 minutos, sem gastar cota. Eles sobem os próprios serviços: as portas 8100, 8765 e 8001 precisam estar livres.
-   Fluxo do avaliador com o Gemini real: `uv run python scripts/fluxo_avaliador.py`.
-3. Para repetir as provas do GATE01: os comandos estão em `docs/gates/GATE01.md`. O do Gemini está travado, porque as duas chamadas autorizadas já foram usadas.
+Abra o Claude Code na raiz deste repositório e comece por este arquivo.
+
+1. **Estado:** trabalho concluído. O código avaliado é o `3b866fb`; os commits depois de `e8cfe14` só atualizam registros. `git status -sb` mostra se algum ainda não foi enviado.
+2. **Falta:** o proprietário enviar o link do fork na plataforma do curso.
+3. **Achados que ficaram,** todos baixos: `docs/gates/GATE04.md`. Corrigir qualquer um muda o código avaliado e pede nova avaliação.
+4. **Gemini:** 38 das 40 chamadas do GATE04 foram usadas. Combine um novo limite antes de rodar algo com o modelo real.
+
+Depois de reiniciar a máquina, nada precisa estar no ar para continuar. Para usar a esteira, suba os três comandos da seção Como rodar do `README.md`; a chave continua no `.env`, fora do Git.
+
+| Verificação | Comando |
+|---|---|
+| Pastas protegidas, segredos e trechos do README | `uv run python scripts/integridade.py` |
+| Testes, sem cota, cerca de 10 minutos, com as portas 8001, 8100 e 8765 livres | `uv run pytest` |
+| Fluxo do avaliador, cerca de 10 chamadas ao Gemini, com as portas 8000, 8100 e 8765 livres | `uv run python scripts/fluxo_avaliador.py` |
 
 No Windows, use `PYTHONUTF8=1` para os scripts de diagnóstico mostrarem acentos.
 
