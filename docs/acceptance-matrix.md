@@ -1,13 +1,13 @@
 # Matriz dos critérios de aceite
 
-Estados: **comprovado** (observado no produto, com a API, os serviços oficiais e o Gemini real, por mim e pelo avaliador independente) ou **pendente**. A certificação em clone limpo, no GATE04, repete tudo.
+Estados: **comprovado** (observado no produto, com a API, os serviços oficiais e o Gemini real, por mim e pelo avaliador independente) ou **pendente**. No GATE04 tudo foi repetido em clone limpo, com a instalação e os comandos do README.
 
 | # | Critério | Passo | Componente | Prova planejada | Estado |
 |---|---|---|---|---|---|
-| CA-01 | `uv sync` sem erro, ADK exato na série 2 | 1, 12 | `pyproject.toml`, `uv.lock` | Clone limpo no GATE04 | Comprovado neste checkout; falta o clone limpo |
-| CA-02 | README sobe a API na porta 8000 | 1 | `api/`, README | GATE04 | A API sobe com `uv run esteira-api`; falta o README |
-| CA-03 | `dados/`, `nimbus/` e `testes/` idênticos | 12 | `scripts/integridade.py` | A cada gate | Comprovado até aqui |
-| CA-04 | Nenhuma chave versionada, `.env.example` com as variáveis | 12 | `.env.example`, `scripts/integridade.py` | A cada gate | Comprovado até aqui |
+| CA-01 | `uv sync` sem erro, ADK exato na série 2 | 1, 12 | `pyproject.toml`, `uv.lock` | Clone limpo no GATE04 | Comprovado |
+| CA-02 | README sobe a API na porta 8000 | 1 | `api/`, README | GATE04 | Comprovado |
+| CA-03 | `dados/`, `nimbus/` e `testes/` idênticos | 12 | `scripts/integridade.py` | A cada gate | Comprovado |
+| CA-04 | Nenhuma chave versionada, `.env.example` com as variáveis | 12 | `.env.example`, `scripts/integridade.py` | A cada gate | Comprovado |
 | CA-05 | Pedido completo conclui sem pendência | 2 | `agents/`, `workflows/` | GATE03 | Comprovado |
 | CA-06 | Sem time: pergunta e nada criado | 3 | `workflows/` | GATE03 | Comprovado |
 | CA-07 | Time inexistente: nova pergunta | 4 | `adapters/` MCP, `workflows/` | GATE03 | Comprovado |
@@ -30,4 +30,4 @@ Estados: **comprovado** (observado no produto, com a API, os serviços oficiais 
 | CA-24 | Trilha com pedido, decisão e chamadas | 11 | `observability/` | GATE03 | Comprovado |
 | CA-25 | Trilha disponível após reinício | 7, 11 | `persistence/` | GATE03 | Comprovado |
 | CA-26 | Rotas seguem o contrato | 2 a 11 | `api/` | GATE03 | Comprovado |
-| CA-27 | README com Arquitetura, Garantias e Como rodar | 12 | README | GATE04 | Pendente |
+| CA-27 | README com Arquitetura, Garantias e Como rodar | 12 | README, `scripts/integridade.py` | GATE04 | Comprovado; a publicação do fork depende de autorização |
