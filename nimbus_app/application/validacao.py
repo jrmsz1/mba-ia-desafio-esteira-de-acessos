@@ -8,7 +8,7 @@ from nimbus_app.adapters.diretorio import Consultas, Diretorio
 from nimbus_app.application.motor import Motor
 from nimbus_app.domain.diretorio import achar_cargo, achar_nivel, dito_no_texto, nome_do_time
 from nimbus_app.domain.operacoes import Pedido
-from nimbus_app.domain.pessoa import email_corporativo
+from nimbus_app.domain.pessoa import email_corporativo, sem_tratamento
 from nimbus_app.persistence.banco import CAMPOS
 
 
@@ -30,8 +30,10 @@ class Validador:
     async def validar(self, pedido_id: str, conhecidos: dict[str, Any], extraido: dict[str, Any]) -> Resultado:
         """Junta o que já estava conferido com o que chegou agora. Valor novo e escrito pelo RH substitui o anterior."""
         novos = {c: " ".join(v.split()) for c in CAMPOS if isinstance(v := extraido.get(c), str) and v.strip()}
-        escrito = self._banco.textos_do_rh(pedido_id)
-        if inventados := {c: v for c, v in novos.items() if c != "tipo" and not dito_no_texto(v, escrito)}:
+        if "pessoa" in novos:
+            novos["pessoa"] = sem_tratamento(novos["pessoa"])
+        escrito, pessoa = self._banco.textos_do_rh(pedido_id), novos.get("pessoa") or conhecidos.get("pessoa")
+        if inventados := {c: v for c, v in novos.items() if not dito_no_texto(c, v, escrito, pessoa)}:
             self._banco.registrar(pedido_id, "extracao_descartada", {"motivo": "não está no texto do RH", **inventados})
             novos = {c: v for c, v in novos.items() if c not in inventados}
         campos = {c: novos.get(c) or conhecidos.get(c) for c in CAMPOS}

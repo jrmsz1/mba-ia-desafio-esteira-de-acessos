@@ -22,7 +22,7 @@ Dependências apontam para `domain/`, que não importa ninguém. Nada importa `n
 ## Fluxo de confiança
 
 1. O texto do RH entra como dado. O agente devolve só `tipo`, `pessoa`, `time`, `cargo` e `nivel`, ou null.
-2. O código descarta nome, time, cargo ou nível cujas palavras não estejam no texto do RH, consulta o diretório por MCP e troca cada valor pelo id canônico. O que não existe volta a ser ausente e vira pergunta.
+2. O código descarta o campo que o texto do RH não sustenta, inclusive o tipo, tira tratamentos do nome, consulta o diretório por MCP e troca cada valor pelo id canônico. O que não existe volta a ser ausente e vira pergunta.
 3. O domínio calcula o plano com `dados/politica.json`, `time.id` e `nivel` canônicos. Nenhum texto do modelo chega ao plano.
 4. Os adaptadores só executam operações do plano gravado.
 5. O pedido só fica `concluido` depois de o código ler os quatro sistemas e achar o resultado esperado.

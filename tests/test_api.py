@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -176,6 +177,35 @@ def test_valor_que_o_rh_nao_escreveu_e_descartado(api, sim, modelo):
     assert descartado["pessoa"] == "Não Informado" and descartado["nivel"] == "sênior"
 
 
+def test_tratamento_nao_entra_no_email(api, sim, modelo):
+    modelo.falhas[:] = ['{"tipo": "admissao", "pessoa": "Sr. Paulo Lima", "time": "Risco", "cargo": "engenheiro de software", "nivel": "sênior"}']
+    p = abrir(api, "Admissão do Sr. Paulo Lima, engenheiro de software no time de Risco, início em 05/05.")
+    assert p["pedido"]["pessoa"] == "Paulo Lima" and p["pedido"]["nivel"] is None  # "Sr." não é o nível
+    fim = responder(api, p, texto=frase("Pleno", nivel="Pleno")).json()
+    assert fim["situacao"] == "concluido"
+    assert sim.verificar("paulo.lima@nimbus.dev", "--time", "risco", "--cargo", "engenheiro-de-software", "--nivel", "pleno") == 0
+    assert not sim.estado("sr.lima@nimbus.dev")["email"]
+
+
+def test_admissao_lida_como_desligamento_nao_revoga(api, sim, modelo):
+    antes = sim.estado("priscila.alencar@nimbus.dev")
+    errado = '{"tipo": "desligamento", "pessoa": "Priscila Alencar"}'
+    modelo.falhas[:] = [errado, errado]
+    p = abrir(api, "Admissão da Priscila Alencar, analista de produto júnior no time de Risco.")
+    assert p["pendencia"]["mensagem"] == "É uma admissão ou um desligamento?"
+    p = responder(api, p, texto="admissão").json()  # o modelo insiste no erro
+    assert p["situacao"] == "aguardando_resposta"
+    assert sim.escritas() == [] and sim.estado("priscila.alencar@nimbus.dev") == antes
+
+
+def test_homonimo_com_acesso_sobrando_nao_e_somado(api, sim):
+    abrir(api, CARLA)
+    sim.http.delete("/email/contas/carla.mendes@nimbus.dev").raise_for_status()
+    antes = len(sim.escritas())
+    p = abrir(api, CARLA.replace("Carla Mendes", "Carla Souza Mendes"))
+    assert "outra pessoa" in p["pendencia"]["mensagem"] and len(sim.escritas()) == antes
+
+
 def test_falha_ao_ler_a_resposta_devolve_a_pergunta(api, sim, modelo):
     p = abrir(api, RODRIGO)
     for _ in range(2):  # pode falhar mais de uma vez
@@ -295,6 +325,27 @@ def test_queda_entre_gravar_a_resposta_e_entregar_ao_adk(processo, sim, tmp_path
     processo.subir()
     final = processo.http.get(f"/pedidos/{p['pedido_id']}").json()
     assert final["situacao"] == "concluido" and len(final["acessos"]["criados"]) == 10
+
+
+def test_queda_antes_de_ler_a_resposta_a_pergunta_repetida(sim, tmp_path, modelo):
+    from nimbus_app.persistence.banco import PROCESSANDO, Banco
+
+    with TestClient(criar_app(Config(dados=tmp_path), modelo)) as api:
+        p = abrir(api, RODRIGO)
+        modelo.falhas[:] = ["erro"] * 4
+        p = responder(api, p, texto=frase("Dados", time="Dados")).json()
+        assert "-repetir-" in p["pendencia"]["id"]
+    banco = Banco(tmp_path / "esteira.db")
+    assert banco.consumir_pendencia(p["pedido_id"], p["pendencia"]["id"], {"texto": frase("Dados", time="Dados")})
+    banco.mudar_situacao(p["pedido_id"], PROCESSANDO)
+    banco.fechar()
+    with TestClient(criar_app(Config(dados=tmp_path), modelo)) as api:
+        for _ in range(60):
+            fim = api.get(f"/pedidos/{p['pedido_id']}").json()
+            if fim["situacao"] == "concluido":
+                break
+            time.sleep(0.5)
+        assert fim["situacao"] == "concluido" and fim["pedido"]["time"] == "dados"
 
 
 def test_segredo_nao_aparece_em_lugar_nenhum(api, tmp_path, monkeypatch):

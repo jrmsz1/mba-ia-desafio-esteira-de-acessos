@@ -130,6 +130,10 @@ class Banco:
         linhas = self._conexao.execute("SELECT id, resposta FROM pendencias WHERE pedido_id = ? AND resposta IS NOT NULL", (pedido_id,))
         return {r["id"]: json.loads(r["resposta"]) for r in linhas}
 
+    def ultima_respondida(self, pedido_id: str) -> dict[str, Any] | None:
+        linha = self._conexao.execute("SELECT id, dados FROM pendencias WHERE pedido_id = ? AND resposta IS NOT NULL ORDER BY rowid DESC", (pedido_id,)).fetchone()
+        return {"id": linha["id"], **json.loads(linha["dados"])} if linha else None
+
     # Operações
 
     def planejar(self, operacoes: Iterable[Operacao]) -> None:

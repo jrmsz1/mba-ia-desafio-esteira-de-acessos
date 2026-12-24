@@ -51,7 +51,7 @@ Um só ciclo para criar e revogar, nos quatro sistemas: ler; se já está como d
 
 ## Conta que já existia
 
-Uma conta de e-mail anterior à primeira tentativa pode ser de um homônimo: "Ana Maria Souza" e "Ana Souza" dão o mesmo endereço, e a consulta de e-mail não traz o nome. Antes de planejar, o código procura o e-mail no diretório e nos pedidos anteriores; estes só contam se a conta ainda existe. Havendo outra pessoa, o RH é avisado e nada é criado. Sem conflito, a conta é adotada e a trilha registra que já existia. A regra 3 não prevê outro endereço, então um homônimo de verdade não tem como ser admitido pela esteira.
+Uma conta de e-mail anterior à primeira tentativa pode ser de um homônimo: "Ana Maria Souza" e "Ana Souza" dão o mesmo endereço, e a consulta de e-mail não traz o nome. Antes de planejar, o código procura o e-mail no diretório e nos pedidos anteriores; estes só contam se ainda houver algum acesso naquele e-mail, em qualquer dos quatro sistemas. Havendo outra pessoa, o RH é avisado e nada é criado. Sem conflito, a conta é adotada e a trilha registra que já existia. A regra 3 não prevê outro endereço, então um homônimo de verdade não tem como ser admitido pela esteira.
 
 ## Prazos e repetição
 

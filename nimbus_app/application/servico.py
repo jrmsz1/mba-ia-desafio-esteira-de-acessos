@@ -143,6 +143,10 @@ class Servico:
                 await self._avancar(pedido_id, _parte(pendencia, guardadas[pendencia["id"]]), pendencia)
             elif faltou_gravar:
                 await self._sincronizar(pedido_id)
+            elif (ultima := self._banco.ultima_respondida(pedido_id)) and "pergunta" in ultima and not self._banco.operacoes(pedido_id):
+                # Pergunta repetida: o ADK não a conhece. Nada foi planejado, então ler a resposta de novo é seguro.
+                self._banco.registrar(pedido_id, "retomada", {"pendencia_id": ultima["id"]})
+                await self._avancar(pedido_id, _parte(ultima, guardadas[ultima["id"]]), ultima)
             else:
                 self._falhar(pedido_id, "Interrompido")
 

@@ -48,11 +48,12 @@ class Motor:
         self.banco.registrar(pedido.id, "plano", {"tipo": pedido.tipo, "operacoes": [{"id": o.id, "sensivel": o.sensivel} for o in operacoes]})
 
     async def conta_de_outra_pessoa(self, pedido_id: str, email: str, nome: str) -> bool:
-        """Outra pessoa foi admitida por aqui com este e-mail e a conta ainda existe, ou não dá para saber."""
+        """Outra pessoa foi admitida por aqui com este e-mail e ainda há algum acesso nele, ou não dá para saber."""
         if all(normalizar(n) == normalizar(nome) for n in self.banco.nomes_com_email(email)):
             return False
-        presentes = await ADAPTADORES["email"].presentes(self.conexao, self._registrador(pedido_id), email, [])
-        return presentes is None or bool(presentes)
+        reg = self._registrador(pedido_id)
+        leituras = await asyncio.gather(*(ADAPTADORES[s].presentes(self.conexao, reg, email, self.politica.universo(s)) for s in SISTEMAS))
+        return any(lido is None or lido for lido in leituras)
 
     def decidir(self, pedido_id: str, aprovado: bool, gestor: dict[str, str] | None = None) -> list[Operacao]:
         """Só True aprova: qualquer outro valor recusa."""

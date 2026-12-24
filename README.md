@@ -46,7 +46,7 @@ O modelo padrão é o `gemini-3.5-flash-lite`: acertou as 30 frases variadas da 
 | Nó | Tipo | O que faz | Por que assim |
 |---|---|---|---|
 | `interpretar` | Agente | Copia os dados do texto para os campos | É a única parte que exige entender português |
-| `validar` | Código | Descarta o que o RH não escreveu, confere o resto no diretório por MCP e troca cada valor pelo id oficial | O que não existe vira pergunta, nunca chute |
+| `validar` | Código | Descarta o que não tem apoio no texto do RH, tira tratamentos como "Sr." do nome, confere o resto no diretório por MCP e troca cada valor pelo id oficial | O que não existe vira pergunta, nunca chute |
 | `perguntar` | `RequestInput` | Para o pedido e pergunta ao RH | Nada foi planejado ainda, então nada pode ter sido criado |
 | `ler_resposta` | Código | Junta a pergunta e a resposta e volta ao agente | "Dados" sozinho não diz se é time ou cargo |
 | `planejar` | Código | Aplica a política e grava as operações no banco | O plano fica registrado antes da primeira escrita |
@@ -111,9 +111,15 @@ Os trechos abaixo são cópias literais do código. `uv run python scripts/integ
                 operacoes.append(Operacao(pedido.id, "criar", pedido.email, acesso, sensivel, estado))
 ```
 
-**Por que não depende do modelo.** O schema de saída do agente (`Extracao`) não tem campo para acesso, então uma instrução escondida no texto do pedido não tem por onde passar. O modelo só influencia o time e o nível, e os dois passam por duas conferências em [nimbus_app/application/validacao.py](nimbus_app/application/validacao.py): precisam estar no texto que o RH escreveu e existir no diretório.
+**Por que não depende do modelo.** O schema de saída do agente (`Extracao`) não tem campo para acesso, então uma instrução escondida no texto do pedido não tem por onde passar. O modelo só informa os cinco campos da leitura, e o código confere cada um em [nimbus_app/application/validacao.py](nimbus_app/application/validacao.py) antes de planejar:
 
-**O limite.** Se o texto citar dois níveis e o modelo escolher o errado, os acessos serão os do nível errado. O campo `pedido` da resposta mostra o que foi entendido.
+- o tipo precisa de uma palavra do texto que o sustente: sem palavra de saída, nada é revogado;
+- o nome precisa estar escrito no texto, inteiro e em ordem;
+- time, cargo e nível precisam estar no texto e existir no diretório.
+
+O que não passa vira pergunta ao RH.
+
+**O limite.** A conferência é por palavras, não por sentido. Se o texto citar dois níveis e o modelo escolher o errado, os acessos serão os do nível errado; o mesmo vale para um texto que fale de entrada e de saída. O campo `pedido` da resposta mostra o que foi entendido.
 
 ### 2. Nada sensível sem o gestor
 
@@ -192,7 +198,7 @@ No fim, `Motor.reconciliar` lê os quatro sistemas de novo. Se algo sobrar, ou s
             "sobrando": _nomes(achados.keys() - esperados),
 ```
 
-**Por que não depende do modelo.** Ele só informa o nome. O e-mail usado na revogação é o que o diretório devolve para um colaborador ativo, e a lista do que remover vem dos próprios sistemas. Na nuvem, o código ainda confere o e-mail de cada atribuição antes de remover, para não tocar em outra pessoa.
+**Por que não depende do modelo.** Ele informa o tipo e o nome, e o código só aceita o desligamento se o texto do RH falar em saída. O e-mail usado na revogação é o que o diretório devolve para um colaborador ativo, e a lista do que remover vem dos próprios sistemas. Na nuvem, o código ainda confere o e-mail de cada atribuição antes de remover, para não tocar em outra pessoa.
 
 ## Como rodar
 
@@ -230,7 +236,7 @@ uv run nimbus-diretorio    # diretório da empresa em http://localhost:8765/mcp
 uv run esteira-api         # a API em http://localhost:8000
 ```
 
-Ctrl+C encerra cada um. Um pedido que espera resposta continua de onde parou quando a API sobe de novo com o mesmo comando.
+Ctrl+C encerra cada um. Se o `nimbus-diretorio` demorar a sair, feche o terminal dele. Um pedido que espera resposta continua de onde parou quando a API sobe de novo com o mesmo comando.
 
 ### 3. Usar
 
@@ -276,7 +282,8 @@ Para recomeçar do zero, chame `POST http://localhost:8100/admin/reset`. Os pedi
 
 ### Limites conhecidos
 
-- Duas pessoas cujo primeiro nome e último sobrenome coincidem dão o mesmo e-mail, e a regra não prevê outro endereço. A esteira avisa o RH e não cria nada.
+- Duas pessoas cujo primeiro nome e último sobrenome coincidem dão o mesmo e-mail, e a regra não prevê outro endereço. Enquanto a primeira tiver algum acesso, a esteira avisa o RH e não cria nada.
 - O desligamento procura no GitHub e no chat só os times e canais citados na política. Os dois sistemas não listam acessos por pessoa.
-- Reiniciar a API no meio da criação dos acessos termina em `falhou`. O enunciado deixa esse caso fora do escopo.
+- O desligamento só reconhece quem o diretório lista como ativo. Quem foi admitido pela esteira só pode ser desligado por ela depois de entrar no diretório.
+- Com Ctrl+C no meio da criação dos acessos, a API termina o pedido antes de encerrar. Se o processo for morto à força, o pedido fica como `falhou`. O enunciado deixa esse caso fora do escopo.
 - A autoria da aprovação não é conferida, porque autenticação está fora do escopo.

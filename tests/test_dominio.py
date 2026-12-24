@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from nimbus_app.domain.operacoes import Estado, Operacao, Pedido
-from nimbus_app.domain.pessoa import email_corporativo
+from nimbus_app.domain.pessoa import email_corporativo, sem_tratamento
 from nimbus_app.domain.politica import Acesso, Politica
 from nimbus_app.persistence.banco import Banco, TransicaoInvalida
 
@@ -25,7 +25,18 @@ def test_email_e_primeiro_nome_e_ultimo_sobrenome(nome, email):
     assert email_corporativo(nome) == f"{email}@nimbus.dev"
 
 
-@pytest.mark.parametrize("nome", ["", "Carla", "Carla /admin", "Carla M@ndes", "李 小龙", "Carla ."])
+@pytest.mark.parametrize("trato", ["Sr. ", "sr ", "Sr.", "Sra. ", "Srª. ", "Srta ", "do Sr. "[3:], "o Sr. ", "a Dra. ", "Dr(a). ", "Prof. Dr. ", "Profa. ", "Eng. ", "Engª ", "Dona ", "Senhora ", "a ", "a colaboradora ", "Funcionário "])
+def test_tratamento_nao_e_primeiro_nome(trato):
+    assert sem_tratamento(f"{trato}Paulo Lima") == "Paulo Lima"
+    assert email_corporativo(f"{trato}Paulo Lima") == "paulo.lima@nimbus.dev"
+
+
+@pytest.mark.parametrize("nome", ["Ana Souza", "Otávio Brandão", "Drica Moraes", "Engels Prado", "Donatella Reis", "Senhorinha Alves", "Aline O Connor", "Srinivas Rao", "Seulgi Kim", "Adriana Dona"])
+def test_nome_parecido_com_tratamento_fica_inteiro(nome):
+    assert sem_tratamento(nome) == nome
+
+
+@pytest.mark.parametrize("nome", ["", "Carla", "Carla /admin", "Carla M@ndes", "李 小龙", "Carla .", "Sr. Lima", "Exmo. Paulo Lima", "P. Lima", "Paulo Lima Jr."])
 def test_nome_que_nao_vira_email_e_recusado(nome):
     with pytest.raises(ValueError):
         email_corporativo(nome)
