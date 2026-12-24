@@ -21,10 +21,14 @@ Provas para sair:
 - desligamento com os outros colaboradores comparados antes e depois;
 - repetir um plano concluído não gera escrita.
 
-## GATE03: integração
+## GATE03: integração (concluído, ver [registro](gates/GATE03.md))
 
-Agente Gemini, cliente MCP, grafo completo, pendências, API, trilha, retomada após queda e avaliação por contexto independente. Desenvolver com `gemini-3.5-flash-lite` e validar também com `gemini-3.8-flash`. Herdado do GATE02: conferir o homônimo também no diretório, tratar `ConflitoDeIdentidade` no grafo e só marcar `concluido` com reconciliação conforme. Pontos abertos: repetição limitada para saída inválida do modelo; medir a troca de cargo e nível com várias frases, dentro de um limite de chamadas combinado.
+Agente Gemini, cliente MCP, grafo completo, pendências, API, trilha, retomada após queda e avaliação por contexto independente.
 
 ## GATE04: certificação
 
-Clone limpo, os 12 passos do avaliador, os 27 critérios, README final e publicação com autorização.
+1. README final com Arquitetura, Garantias e Como rodar, apontando trechos que existem.
+2. Clone limpo, `.env` a partir do `.env.example`, os 12 passos e os 27 critérios. O fluxo gasta cerca de 9 chamadas ao Gemini.
+3. Segunda rodada de avaliação independente, sobre o commit final: as correções do GATE03 vieram depois da primeira.
+4. Provar Ctrl+C num terminal de verdade.
+5. Fork e publicação, só com autorização.

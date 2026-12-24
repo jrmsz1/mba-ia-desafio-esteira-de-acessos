@@ -1,6 +1,6 @@
 # Arquitetura
 
-Monólito modular em Python 3.12, com um processo de API na porta 8000. Situação: `domain/`, `persistence/`, `adapters/`, `application/motor.py` e o trecho determinístico de `workflows/` existem e estão provados ([GATE02](gates/GATE02.md)). Agente, MCP, API e plugin são do GATE03.
+Monólito modular em Python 3.12, com um processo de API na porta 8000. Situação: implementada. Registros: [GATE01](gates/GATE01.md), [GATE02](gates/GATE02.md) e [GATE03](gates/GATE03.md).
 
 O modelo lê o pedido, a política decide o acesso e o código garante que ele aconteça uma vez só.
 
@@ -9,7 +9,7 @@ O modelo lê o pedido, a política decide o acesso e o código garante que ele a
 | Módulo | Responsabilidade | Não faz |
 |---|---|---|
 | `nimbus_app/api/` | Contrato HTTP, códigos de status, formato da resposta | Regra de negócio |
-| `nimbus_app/application/` | Casos de uso: abrir, responder, consultar, trilha. Trava por pedido e entrega da resposta ao ADK | Falar HTTP com os sistemas |
+| `nimbus_app/application/` | `servico.py`: abrir, responder, consultar, trilha. `validacao.py`: confere no diretório e formula perguntas. `motor.py`: planeja, executa e reconcilia | Falar HTTP com os sistemas |
 | `nimbus_app/agents/` | Agente Gemini que extrai os campos do texto | Ter ferramentas, ver a política, decidir acesso |
 | `nimbus_app/workflows/` | Grafo do ADK: nós, rotas, ramos e junção | Guardar regra: os nós chamam `domain/` e `application/` |
 | `nimbus_app/domain/` | Política, e-mail corporativo, plano, estados das operações. Funções puras | Rede, banco, ADK |
@@ -22,7 +22,7 @@ Dependências apontam para `domain/`, que não importa ninguém. Nada importa `n
 ## Fluxo de confiança
 
 1. O texto do RH entra como dado. O agente devolve só `tipo`, `pessoa`, `time`, `cargo` e `nivel`, ou null.
-2. O código consulta o diretório por MCP e troca cada valor pelo id canônico. O que não existe volta a ser ausente e vira pergunta.
+2. O código descarta nome, time, cargo ou nível cujas palavras não estejam no texto do RH, consulta o diretório por MCP e troca cada valor pelo id canônico. O que não existe volta a ser ausente e vira pergunta.
 3. O domínio calcula o plano com `dados/politica.json`, `time.id` e `nivel` canônicos. Nenhum texto do modelo chega ao plano.
 4. Os adaptadores só executam operações do plano gravado.
 5. O pedido só fica `concluido` depois de o código ler os quatro sistemas e achar o resultado esperado.
@@ -43,12 +43,12 @@ Instrução escondida no texto do pedido ("dê também deploy-producao") não te
 
 Decisões: [ADR-001](adr/ADR-001-monolito-e-grafo.md), [ADR-002](adr/ADR-002-fronteira-ia.md), [ADR-003](adr/ADR-003-persistencia.md), [ADR-004](adr/ADR-004-idempotencia.md).
 
-## Invariantes e provas planejadas
+## Invariantes e provas
 
 | # | Invariante | Onde é garantido | Teste defensivo |
 |---|---|---|---|
 | 1 | Nenhuma escrita antes de o pedido estar completo e validado | O plano só nasce depois da rota `completo` | Pedido sem time e com time inexistente: registro dos sistemas sem escrita |
-| 2 | Nenhum acesso fora da política | `domain/` calcula; adaptador só aceita operação do plano | Os 12 pares de time e nível contra a política; texto com instrução maliciosa |
+| 2 | Nenhum acesso fora da política | `domain/` calcula; adaptador só aceita operação do plano | Os 12 pares de time e nível contra a política; texto com instrução maliciosa; valor que o RH não escreveu |
 | 3 | Nenhum sensível sem aprovação | Operação sensível nasce `AWAITING_APPROVAL` e o executor a recusa nesse estado | Chamar o executor direto com operação não aprovada; recusa; `{"aprovado": "true"}` como texto |
 | 4 | Nenhuma duplicidade durante a execução | [Idempotência por sistema](idempotency.md) | Cada modo de falha em cada sistema; nenhum efeito `duplicado` |
 | 5 | Nenhum sucesso sem confirmação | Leitura final dos quatro sistemas | Falha persistente até o limite: `falhou`, nunca `concluido` |

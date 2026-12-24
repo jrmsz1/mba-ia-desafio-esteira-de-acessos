@@ -1,8 +1,13 @@
 {
   "projeto": "esteira-de-acessos",
-  "gate_atual": "GATE02",
-  "veredito": "PASS_GATE02",
-  "pendente": [],
+  "gate_atual": "GATE03",
+  "veredito": "PASS_GATE03",
+  "pendente": [
+    "README final",
+    "certificação em clone limpo",
+    "segunda avaliação independente",
+    "publicação com autorização"
+  ],
   "base": {
     "commit": "9acdff9c08c2ad96c88c8c4a427e42e9c7823b4e",
     "protegidos": {
@@ -16,12 +21,12 @@
     "desenvolvimento": "gemini-3.5-flash-lite",
     "candidato_validacao": "gemini-3.8-flash"
   },
-  "criterios_funcionais_comprovados": 0,
+  "criterios_funcionais_comprovados": 22,
   "publicado": false,
   "gates": {
     "GATE01": "aprovado",
     "GATE02": "aprovado",
-    "GATE03": "não iniciado",
+    "GATE03": "aprovado",
     "GATE04": "não iniciado"
   }
 }

@@ -14,12 +14,15 @@ Repositório local: `C:\Projetos\FullCycle\mba-ia-desafio-esteira-de-acessos`, b
 - [x] `PASS_GATE01`
 - [x] GATE02: motor, adaptadores, registro de operações e revogação; 91 testes
 - [x] `PASS_GATE02`
-- [ ] GATE03, aguardando autorização
+- [x] GATE03: agente, MCP, grafo, API e trilha; fluxo do avaliador com Gemini real; avaliação independente rodada 01 PASS; correções aplicadas
+- [x] `PASS_GATE03`
+- [ ] GATE04, aguardando autorização
 
 ## Para continuar
 
-1. Começar o GATE03 por `docs/implementation-plan.md`. Combinar antes quantas chamadas ao Gemini ele pode fazer.
-2. Testes: `uv run pytest`, cerca de 7 minutos. Eles sobem e apagam o próprio `nimbus-sistemas`; a porta 8100 precisa estar livre.
+1. Começar o GATE04 por `docs/implementation-plan.md`. Combinar antes as chamadas ao Gemini: o fluxo gasta cerca de 9, e uma avaliação independente até 15.
+2. Testes: `uv run pytest`, cerca de 10 minutos, sem gastar cota. Eles sobem os próprios serviços: as portas 8100, 8765 e 8001 precisam estar livres.
+   Fluxo do avaliador com o Gemini real: `uv run python scripts/fluxo_avaliador.py`.
 3. Para repetir as provas do GATE01: os comandos estão em `docs/gates/GATE01.md`. O do Gemini está travado, porque as duas chamadas autorizadas já foram usadas.
 
 No Windows, use `PYTHONUTF8=1` para os scripts de diagnóstico mostrarem acentos.

@@ -14,6 +14,8 @@
 
 **Queda entre os passos.** Se a API cair depois do 1 e antes do 2, a pendência está respondida no domínio e aberta no ADK. Na subida, o código procura essa diferença e entrega a resposta guardada. Se cair antes do 3, a pendência nova existe só no ADK, e a consulta a recria a partir da sessão, com o mesmo id.
 
+**Falha ao ler a resposta.** Se o modelo ou o diretório falharem depois do passo 1, e nada tiver sido planejado, a pergunta volta como pendência nova do domínio (`{pedido}-repetir-N`). A resposta a ela entra na mesma sessão como texto novo, e o estado da sessão conserva os campos já conferidos.
+
 **Fora de escopo.** Reinício no meio da criação dos acessos, como diz o enunciado. O registro de operações deixa o caso recuperável, mas não há retomada automática prevista.
 
 **Alternativa recusada.** Um banco só para os dois. As tabelas do ADK são dele e mudam com a versão.
