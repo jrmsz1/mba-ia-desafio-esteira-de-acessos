@@ -1,6 +1,6 @@
 # Retomada
 
-Repositório local: `C:\Projetos\FullCycle\mba-ia-desafio-esteira-de-acessos`, branch `main`. Nada publicado; não há fork. Push só com autorização do proprietário.
+Branch `main` do repositório local. Nada publicado; não há fork. Push só com autorização do proprietário.
 
 ## Pontos de controle
 

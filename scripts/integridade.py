@@ -1,4 +1,4 @@
-"""Confere o que nunca pode mudar: pastas protegidas, nenhum import de nimbus, diretório só por MCP e nenhum segredo versionado."""
+"""Confere o que nunca pode mudar: pastas protegidas, nenhum import de nimbus, diretório só por MCP, nenhum segredo versionado e README fiel ao código."""
 
 import ast
 import re
@@ -36,6 +36,17 @@ if ".env" in git("ls-files").splitlines():
     problemas.append(".env versionado")
 if SEGREDOS.search(git("log", "-p", "--all")) or SEGREDOS.search(git("diff", "HEAD")):
     problemas.append("há algo com forma de segredo no Git")
+
+readme = Path("README.md").read_text(encoding="utf-8")
+for alvo in re.findall(r"\]\(([^)#:]+)\)", readme):
+    if not Path(alvo).exists():
+        problemas.append(f"README aponta para {alvo}, que não existe")
+trechos = re.findall(r"```python\n# (\S+)\n(.*?)```", readme, re.DOTALL)
+if len(trechos) != readme.count("```python"):
+    problemas.append("há trecho no README sem o arquivo de origem")
+for arquivo, trecho in trechos:
+    if trecho not in Path(arquivo).read_text(encoding="utf-8"):
+        problemas.append(f"trecho do README difere de {arquivo}: {trecho.strip().splitlines()[0]}")
 
 print("\n".join(problemas) if problemas else "INTEGRIDADE OK")
 sys.exit(bool(problemas))
