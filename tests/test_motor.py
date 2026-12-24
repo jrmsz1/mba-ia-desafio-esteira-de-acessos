@@ -9,9 +9,10 @@ from typing import Any
 
 import httpx
 import pytest
-from google.adk import Runner
+from google.adk import Context, Runner, Workflow
 from google.adk.apps import App
 from google.adk.sessions import InMemorySessionService
+from google.adk.workflow import START, JoinNode
 from google.genai import types
 
 from nimbus_app.adapters.sistemas import Conexao
@@ -19,7 +20,7 @@ from nimbus_app.application.motor import ConflitoDeIdentidade, Motor, Prazos
 from nimbus_app.domain.operacoes import Estado, Pedido
 from nimbus_app.domain.politica import SISTEMAS, Politica
 from nimbus_app.persistence.banco import Banco
-from nimbus_app.workflows.acessos import criar_workflow
+from nimbus_app.workflows.esteira import ramos
 
 POLITICA = Politica.carregar(Path("dados/politica.json"))
 MARCOS, PRISCILA = "marcos.vieira@nimbus.dev", "priscila.alencar@nimbus.dev"
@@ -47,10 +48,23 @@ def com_motor(tmp_path: Path, corpo: Callable[[Motor], Awaitable[Any]], *, prazo
     return asyncio.run(rodar())
 
 
+def so_execucao(motor: Motor) -> Workflow:
+    """Os ramos do produto, sem o agente, o diretório e a aprovação."""
+
+    def planejar(ctx: Context) -> str:
+        motor.planejar(Pedido(**ctx.state["pedido"]))
+        return "ok"
+
+    async def reconciliar(ctx: Context) -> dict[str, Any]:
+        return await motor.reconciliar(Pedido(**ctx.state["pedido"]))
+
+    return Workflow(name="execucao", edges=[(START, planejar, ramos(motor, "ramo"), JoinNode(name="juntar"), reconciliar)])
+
+
 async def pelo_grafo(motor: Motor, pedido: Pedido) -> dict[str, Any]:
     """Roda o pedido no ADK real e devolve a reconciliação."""
     servico = InMemorySessionService()
-    runner = Runner(app=App(name="t", root_agent=criar_workflow(motor)), session_service=servico)
+    runner = Runner(app=App(name="t", root_agent=so_execucao(motor)), session_service=servico)
     await servico.create_session(app_name="t", user_id="u", session_id=pedido.id, state={"pedido": vars(pedido)})
     saida = None
     async for e in runner.run_async(user_id="u", session_id=pedido.id, new_message=types.Content(role="user", parts=[types.Part(text="executar")])):

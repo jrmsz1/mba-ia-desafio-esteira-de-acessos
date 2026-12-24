@@ -1,6 +1,7 @@
 """Os simuladores oficiais, com o comando e os atrasos padrão. As rotas /admin preparam cenário e conferem resultado, só nos testes."""
 
 import os
+import socket
 import subprocess
 import time
 from collections.abc import Iterator
@@ -38,34 +39,50 @@ class Simuladores:
         return subprocess.run(["nimbus-verificar", "--pessoa", email, *args], capture_output=True, cwd=RAIZ, env={**os.environ, "PYTHONUTF8": "1"}).returncode
 
 
-@pytest.fixture(scope="session")
-def _servidor() -> Iterator[None]:
+def encerrar(processo: subprocess.Popen) -> None:
+    """Mata sem aviso. No Windows o comando é um lançador: encerra também o Python que ele abriu."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(processo.pid)], capture_output=True)
+    else:
+        processo.kill()
+    processo.wait(10)
+
+
+def esperar_porta(porta: int) -> None:
+    for _ in range(300):
+        try:
+            socket.create_connection(("127.0.0.1", porta), 0.5).close()
+            return
+        except OSError:
+            time.sleep(0.1)
+    raise RuntimeError(f"nada subiu na porta {porta}")
+
+
+def _servico(comando: str, porta: int) -> Iterator[None]:
     try:
-        httpx.get(f"{URL}/admin/falhas", timeout=2)
-    except httpx.HTTPError:
+        socket.create_connection(("127.0.0.1", porta), 1).close()
+    except OSError:
         pass
     else:
-        pytest.exit("Já há algo na porta 8100. Pare nimbus-sistemas: os testes sobem o próprio e apagam o estado dele.", 2)
+        pytest.exit(f"Já há algo na porta {porta}. Pare {comando}: os testes sobem o próprio e apagam o estado dele.", 2)
     # NIMBUS_ESPERA_MS fica de fora: a prova vale para o atraso oficial.
     env = {k: v for k, v in os.environ.items() if k != "NIMBUS_ESPERA_MS"}
-    processo = subprocess.Popen(["nimbus-sistemas"], cwd=RAIZ, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    processo = subprocess.Popen([comando], cwd=RAIZ, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        for _ in range(100):
-            try:
-                httpx.get(f"{URL}/admin/falhas", timeout=1)
-                break
-            except httpx.HTTPError:
-                time.sleep(0.1)
-        else:
-            pytest.exit("nimbus-sistemas não subiu", 2)
+        esperar_porta(porta)
         yield
     finally:
-        # No Windows o comando é um lançador: encerra também o Python que ele abriu.
-        if os.name == "nt":
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(processo.pid)], capture_output=True)
-        else:
-            processo.terminate()
-        processo.wait(10)
+        encerrar(processo)
+
+
+@pytest.fixture(scope="session")
+def _servidor() -> Iterator[None]:
+    yield from _servico("nimbus-sistemas", 8100)
+
+
+@pytest.fixture(scope="session")
+def diretorio() -> Iterator[None]:
+    yield from _servico("nimbus-diretorio", 8765)
 
 
 @pytest.fixture
