@@ -33,7 +33,7 @@
 
 ## Os testes sabem reprovar
 
-Oito defeitos foram colocados de propósito. Na primeira rodada dois passaram: chave do chat diferente a cada tentativa e consulta sem resposta lida como ausência. O simulador nunca falha em consulta, por isso ninguém os exercitava. Com três testes novos, os oito são pegos.
+Sete defeitos foram colocados de propósito. Na primeira rodada dois passaram: chave do chat diferente a cada tentativa e consulta sem resposta lida como ausência. O simulador nunca falha em consulta, por isso ninguém os exercitava. Com três testes novos, os sete são pegos.
 
 ## Ocorrências
 
