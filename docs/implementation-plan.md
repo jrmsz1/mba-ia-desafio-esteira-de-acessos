@@ -23,7 +23,7 @@ Provas para sair:
 
 ## GATE03: integração
 
-Agente Gemini, cliente MCP, grafo completo, pendências, API, trilha, retomada após queda e avaliação por contexto independente. Pontos abertos: repetição limitada para saída inválida do modelo; modelo de desenvolvimento diferente do de validação.
+Agente Gemini, cliente MCP, grafo completo, pendências, API, trilha, retomada após queda e avaliação por contexto independente. Desenvolver com `gemini-3.5-flash-lite` e validar também com `gemini-3.8-flash`. Pontos abertos: repetição limitada para saída inválida do modelo; medir a troca de cargo e nível com várias frases, dentro de um limite de chamadas combinado.
 
 ## GATE04: certificação
 

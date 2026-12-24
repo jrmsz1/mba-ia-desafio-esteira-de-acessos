@@ -42,7 +42,8 @@ def preparar_chave() -> None:
 def listar() -> None:
     from google.genai import Client
 
-    modelos = [m for m in Client().models.list() if "generateContent" in (m.supported_actions or [])]
+    cliente = Client()  # a lista é lida aos poucos e precisa do cliente vivo
+    modelos = [m for m in cliente.models.list() if "generateContent" in (m.supported_actions or [])]
     print(f"{len(modelos)} modelos geram texto com esta chave. Flash:")
     for m in sorted(modelos, key=lambda m: m.name or ""):
         if "flash" in (m.name or "") and not any(x in m.name for x in ("image", "tts", "audio", "live")):
