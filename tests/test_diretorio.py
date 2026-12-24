@@ -1,6 +1,6 @@
 import pytest
 
-from nimbus_app.domain.diretorio import achar_cargo, achar_nivel, nome_do_time
+from nimbus_app.domain.diretorio import achar_cargo, achar_nivel, dito_no_texto, nome_do_time
 
 CARGOS = [{"id": "engenheiro-de-software", "nome": "Engenheiro de software"}, {"id": "engenheiro-de-dados", "nome": "Engenheiro de dados"}, {"id": "analista-de-produto", "nome": "Analista de produto"}]
 NIVEIS = ["junior", "pleno", "senior"]
@@ -29,3 +29,16 @@ def test_nivel_desconhecido(texto):
 @pytest.mark.parametrize(("texto", "nome"), [("time de Dados", "dados"), ("no time da Plataforma", "plataforma"), ("Risco.", "risco"), ("engenharia de dados", "engenharia de dados"), ("equipe", "equipe")])
 def test_nome_do_time(texto, nome):
     assert nome_do_time(texto) == nome
+
+
+TEXTO = "Admissão da Júlia D'Ávila, engenheira sênior de software, nível Jr., time de Risco. Contato: li wu"
+
+
+@pytest.mark.parametrize("valor", ["Júlia D'Ávila", "julia d'avila", "engenheiro de software", "Risco", "junior", "Júnior", "senior", "Li Wu"])
+def test_valor_dito_pelo_rh(valor):
+    assert dito_no_texto(valor, TEXTO)
+
+
+@pytest.mark.parametrize("valor", ["Não informado", "Júlia Souza", "Plataforma", "pleno", "engenheiro de dados", "de", "N/A", ""])
+def test_valor_inventado(valor):
+    assert not dito_no_texto(valor, TEXTO)

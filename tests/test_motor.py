@@ -16,7 +16,7 @@ from google.adk.workflow import START, JoinNode
 from google.genai import types
 
 from nimbus_app.adapters.sistemas import Conexao
-from nimbus_app.application.motor import ConflitoDeIdentidade, Motor, Prazos
+from nimbus_app.application.motor import Motor, Prazos
 from nimbus_app.domain.operacoes import Estado, Pedido
 from nimbus_app.domain.politica import SISTEMAS, Politica
 from nimbus_app.persistence.banco import Banco
@@ -367,13 +367,19 @@ def test_desligamento_nao_deixa_sobra_nem_toca_em_outros(sim, tmp_path):
     assert all(c["efeito"] == "removido" for c in sim.escritas()[inicio:])
 
 
-def test_email_de_outra_pessoa_bloqueia_antes_de_escrever(sim, tmp_path):
+def test_homonimo_so_conta_enquanto_a_conta_existe(sim, tmp_path):
     async def corpo(m: Motor):
-        m.planejar(admissao(pessoa="Ana Maria Souza", id="p1"))
-        m.planejar(admissao(pessoa="ana maria SOUZA", id="p2"))
-        with pytest.raises(ConflitoDeIdentidade):
-            m.planejar(admissao(pessoa="Ana Souza", id="p3"))
-        return m.banco.operacoes("p3")
+        m.planejar(admissao(pessoa="Ana Maria Souza"))
+        antes = await m.conta_de_outra_pessoa("p2", ANA, "Ana Souza")
+        sim.http.post("/email/contas", json={"email": ANA})
+        return antes, await m.conta_de_outra_pessoa("p2", ANA, "Ana Souza"), await m.conta_de_outra_pessoa("p2", ANA, "ana maria SOUZA")
 
-    assert com_motor(tmp_path, corpo) == []
-    assert sim.escritas() == []
+    assert com_motor(tmp_path, corpo) == (False, True, False)
+
+
+def test_homonimo_sem_leitura_e_tratado_como_ocupado(tmp_path):
+    async def corpo(m: Motor):
+        m.planejar(admissao(pessoa="Ana Maria Souza"))
+        return await m.conta_de_outra_pessoa("p2", ANA, "Ana Souza")
+
+    assert com_motor(tmp_path, corpo, url="http://127.0.0.1:9") is True

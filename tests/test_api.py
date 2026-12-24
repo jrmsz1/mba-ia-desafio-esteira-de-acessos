@@ -165,6 +165,53 @@ def test_modelo_fora_do_ar_falha_sem_criar_nada(api, sim, modelo):
     assert etapas(api, p)[-1]["detalhe"]["motivo"] == "ConnectionError"
 
 
+def test_valor_que_o_rh_nao_escreveu_e_descartado(api, sim, modelo):
+    """O modelo inventa nome e nível: o código pergunta em vez de criar conta para "Não Informado"."""
+    modelo.falhas[:] = ['{"tipo": "admissao", "pessoa": "Não Informado", "time": "Risco", "cargo": "analista de produto", "nivel": "sênior"}']
+    p = abrir(api, "Admissão de analista de produto no time de Risco.")
+    assert p["pedido"] == {"tipo": "admissao", "pessoa": None, "time": "risco", "cargo": "analista-de-produto", "nivel": None}
+    assert "nome completo" in p["pendencia"]["mensagem"] and "nível" in p["pendencia"]["mensagem"]
+    assert sim.escritas() == []
+    descartado = next(e["detalhe"] for e in etapas(api, p) if e["etapa"] == "extracao_descartada")
+    assert descartado["pessoa"] == "Não Informado" and descartado["nivel"] == "sênior"
+
+
+def test_falha_ao_ler_a_resposta_devolve_a_pergunta(api, sim, modelo):
+    p = abrir(api, RODRIGO)
+    for _ in range(2):  # pode falhar mais de uma vez
+        modelo.falhas[:] = ["erro"] * 4
+        r = responder(api, p, texto=frase("É do time de Dados", time="Dados"))
+        assert r.status_code == 200 and r.json()["situacao"] == "aguardando_resposta"
+        nova = r.json()
+        assert nova["pendencia"]["id"] != p["pendencia"]["id"] and "Qual é o time de Rodrigo Salles?" in nova["pendencia"]["mensagem"]
+        assert nova["pendencia"]["mensagem"].count("Envie de novo") == 1
+        p = nova
+    assert sim.escritas() == []
+    p2 = responder(api, p, texto=frase("Jurídico", time="Jurídico")).json()
+    assert p2["pendencia"]["tipo"] == "dado_faltante" and "Jurídico" in p2["pendencia"]["mensagem"]
+    fim = responder(api, p2, texto=frase("Dados", time="Dados")).json()
+    assert fim["situacao"] == "concluido"
+    assert fim["pedido"] == {"tipo": "admissao", "pessoa": "Rodrigo Salles", "time": "dados", "cargo": "analista-de-produto", "nivel": "pleno"}
+
+
+def test_gestor_vem_da_validacao_e_nao_de_nova_consulta(api):
+    trilha = etapas(api, abrir(api, BEATRIZ))
+    ultima_consulta = max(i for i, e in enumerate(trilha) if e["etapa"] == "consulta_diretorio")
+    assert ultima_consulta < next(i for i, e in enumerate(trilha) if e["etapa"] == "plano")
+
+
+def test_dado_nao_conferido_nao_aparece_no_pedido(api):
+    p = abrir(api, frase("Rodrigo Salles, time Jurídico", pessoa="Rodrigo Salles", time="Jurídico"))
+    assert p["pedido"] == dict.fromkeys(("tipo", "pessoa", "time", "cargo", "nivel"))
+    p = responder(api, p, texto=frase("admissão", tipo="admissao")).json()
+    assert p["pedido"]["pessoa"] == "Rodrigo Salles" and "Jurídico" in p["pendencia"]["mensagem"]  # não se perdeu
+
+
+def test_espacos_a_mais_no_nome(api, sim):
+    p = abrir(api, frase("Desligamento do Marcos  Vieira", tipo="desligamento", pessoa="Marcos  Vieira"))
+    assert p["situacao"] == "concluido" and sim.verificar("marcos.vieira@nimbus.dev", "--desligado") == 0
+
+
 def test_trilha_conta_a_historia_em_ordem(api):
     p = abrir(api, BEATRIZ)
     responder(api, p, aprovado=True)
@@ -183,6 +230,7 @@ def test_codigos_do_contrato(api):
     assert api.get("/pedidos/nada").status_code == 404
     assert api.get("/pedidos/nada/trilha").status_code == 404
     assert api.post("/pedidos/nada/respostas", json={"pendencia_id": "x", "resposta": {"texto": "y"}}).status_code == 404
+    assert api.post("/pedidos/nada/respostas", json={"errado": 1}).status_code == 404
     assert api.post("/pedidos", json={"texto": "  "}).status_code == 422
     p = abrir(api, RODRIGO)
     outra = {**p, "pendencia": {"id": "outra"}}
@@ -190,6 +238,7 @@ def test_codigos_do_contrato(api):
     q = abrir(api, RODRIGO.replace("Salles", "Lima"))
     assert responder(api, {**q, "pendencia": p["pendencia"]}, texto="x").status_code == 409  # pendência de outro pedido
     assert responder(api, p, texto=" ").status_code == 422
+    assert api.post(f"/pedidos/{p['pedido_id']}/respostas", json={"errado": 1}).status_code == 422
 
 
 class Processo:

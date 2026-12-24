@@ -5,6 +5,7 @@ from typing import Any
 
 from nimbus_app.domain.pessoa import normalizar
 
+PARTICULAS = {"a", "o", "e", "de", "da", "do", "das", "dos"}
 ABREVIACOES = {"jr": "junior", "pl": "pleno", "sr": "senior"}
 _ANTES_DO_TIME = re.compile(r"^((o|a|no|na|do|da|de|time|equipe|area|squad)\s+)+")
 
@@ -12,6 +13,15 @@ _ANTES_DO_TIME = re.compile(r"^((o|a|no|na|do|da|de|time|equipe|area|squad)\s+)+
 def _chave(texto: str) -> str:
     """Iguala gênero: "engenheira de software" e "Engenheiro de software", "plena" e "pleno"."""
     return " ".join(re.sub(r"[ao]$", "", p) if len(p) > 3 else p for p in re.split(r"[\s-]+", normalizar(texto)) if p)
+
+
+def dito_no_texto(valor: str, texto: str) -> bool:
+    """Verdadeiro se cada palavra do valor está no que o RH escreveu. Barra nome, time, cargo ou nível inventado pelo modelo."""
+    def palavras(t: str) -> set[str]:
+        return {_chave(ABREVIACOES.get(p, p)) for p in re.findall(r"\w+", normalizar(t)) if p not in PARTICULAS}
+
+    procuradas = palavras(valor)
+    return bool(procuradas) and procuradas <= palavras(texto)
 
 
 def nome_do_time(texto: str) -> str:

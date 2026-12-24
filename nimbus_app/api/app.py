@@ -7,7 +7,9 @@ from typing import Annotated, Any
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
 from google.adk.models import BaseLlm
 from pydantic import BaseModel, StringConstraints
 
@@ -60,6 +62,14 @@ def criar_app(config: Config, modelo: str | BaseLlm | None = None) -> FastAPI:
     @app.exception_handler(RespostaInvalida)
     async def resposta_invalida(_: Request, erro: Exception) -> JSONResponse:
         return JSONResponse({"erro": str(erro)}, 422)
+
+    @app.exception_handler(RequestValidationError)
+    async def corpo_invalido(req: Request, erro: RequestValidationError) -> Response:
+        # Pedido inexistente é 404 mesmo com o corpo errado.
+        pedido_id = req.path_params.get("pedido_id")
+        if pedido_id and not app.state.servico.existe(pedido_id):
+            return await sem_pedido(req, erro)
+        return await request_validation_exception_handler(req, erro)
 
     @app.post("/pedidos", status_code=201)
     async def abrir(corpo: NovoPedido) -> dict[str, Any]:

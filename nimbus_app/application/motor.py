@@ -18,10 +18,6 @@ from nimbus_app.persistence.banco import Banco
 log = logging.getLogger(__name__)
 
 
-class ConflitoDeIdentidade(Exception):
-    """O e-mail calculado já pertence a outra pessoa."""
-
-
 @dataclass(frozen=True)
 class Prazos:
     """Em segundos. O enunciado manda insistir, então o limite é de tempo, não de tentativas."""
@@ -41,9 +37,6 @@ class Motor:
 
     def planejar(self, pedido: Pedido) -> None:
         """Grava o pedido e, na admissão, as operações. O desligamento depende do que cada sistema mostrar."""
-        outros = {n for n in self.banco.nomes_com_email(pedido.email) if normalizar(n) != normalizar(pedido.pessoa)}
-        if outros:
-            raise ConflitoDeIdentidade(f"{pedido.email} já é de {', '.join(sorted(outros))}")
         operacoes = []
         if pedido.tipo == "admissao":
             for acesso in self.politica.acessos(pedido.time or "", pedido.nivel or ""):
@@ -53,6 +46,13 @@ class Motor:
         self.banco.gravar_pedido(pedido)
         self.banco.planejar(operacoes)
         self.banco.registrar(pedido.id, "plano", {"tipo": pedido.tipo, "operacoes": [{"id": o.id, "sensivel": o.sensivel} for o in operacoes]})
+
+    async def conta_de_outra_pessoa(self, pedido_id: str, email: str, nome: str) -> bool:
+        """Outra pessoa foi admitida por aqui com este e-mail e a conta ainda existe, ou não dá para saber."""
+        if all(normalizar(n) == normalizar(nome) for n in self.banco.nomes_com_email(email)):
+            return False
+        presentes = await ADAPTADORES["email"].presentes(self.conexao, self._registrador(pedido_id), email, [])
+        return presentes is None or bool(presentes)
 
     def decidir(self, pedido_id: str, aprovado: bool, gestor: dict[str, str] | None = None) -> list[Operacao]:
         """Só True aprova: qualquer outro valor recusa."""

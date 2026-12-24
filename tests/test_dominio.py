@@ -100,3 +100,13 @@ def test_estado_sobrevive_a_reabrir_o_banco(banco, tmp_path):
     assert (lida.id, lida.estado, lida.tentativas) == (op.id, Estado.IN_PROGRESS, 1)
     assert outro.trilha("p")[0]["detalhe"] == {"status": 504}
     outro.fechar()
+
+
+def test_pendencia_e_consumida_uma_vez_mesmo_por_outra_conexao(banco, tmp_path):
+    banco.abrir_pendencia("p", "x", {"tipo": "aprovacao"})
+    outra = Banco(tmp_path / "b.db")
+    assert [outra.consumir_pendencia("p", "x", {"aprovado": False}), banco.consumir_pendencia("p", "x", {"aprovado": True})] == [True, False]
+    assert not banco.consumir_pendencia("outro", "x", {"aprovado": True})
+    banco.abrir_pendencia("p", "x", {"tipo": "aprovacao"})  # recriar não reabre
+    assert banco.pendencia_aberta("p") is None and banco.respostas("p") == {"x": {"aprovado": False}}
+    outra.fechar()

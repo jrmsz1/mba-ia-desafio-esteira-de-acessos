@@ -5,29 +5,38 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from nimbus_app.adapters.diretorio import Consultas, Diretorio
-from nimbus_app.domain.diretorio import achar_cargo, achar_nivel, nome_do_time
+from nimbus_app.application.motor import Motor
+from nimbus_app.domain.diretorio import achar_cargo, achar_nivel, dito_no_texto, nome_do_time
 from nimbus_app.domain.operacoes import Pedido
-from nimbus_app.domain.pessoa import email_corporativo, normalizar
-from nimbus_app.persistence.banco import CAMPOS, Banco
+from nimbus_app.domain.pessoa import email_corporativo
+from nimbus_app.persistence.banco import CAMPOS
 
 
 @dataclass
 class Resultado:
     campos: dict[str, str | None]
+    """O que levar para a próxima rodada."""
     perguntas: list[str] = field(default_factory=list)
     pedido: Pedido | None = None
+    gestor: dict[str, str] | None = None
+    conferido: bool = True
+    """Falso quando os campos ainda não passaram pelo diretório: não podem aparecer como dados do pedido."""
 
 
 class Validador:
-    def __init__(self, diretorio: Diretorio, banco: Banco) -> None:
-        self._diretorio, self._banco = diretorio, banco
+    def __init__(self, diretorio: Diretorio, motor: Motor) -> None:
+        self._diretorio, self._motor, self._banco = diretorio, motor, motor.banco
 
     async def validar(self, pedido_id: str, conhecidos: dict[str, Any], extraido: dict[str, Any]) -> Resultado:
         """Junta o que já estava conferido com o que chegou agora. Valor novo e escrito pelo RH substitui o anterior."""
-        novos = {c: v.strip() for c in CAMPOS if isinstance(v := extraido.get(c), str) and v.strip()}
+        novos = {c: " ".join(v.split()) for c in CAMPOS if isinstance(v := extraido.get(c), str) and v.strip()}
+        escrito = self._banco.textos_do_rh(pedido_id)
+        if inventados := {c: v for c, v in novos.items() if c != "tipo" and not dito_no_texto(v, escrito)}:
+            self._banco.registrar(pedido_id, "extracao_descartada", {"motivo": "não está no texto do RH", **inventados})
+            novos = {c: v for c, v in novos.items() if c not in inventados}
         campos = {c: novos.get(c) or conhecidos.get(c) for c in CAMPOS}
         if campos["tipo"] is None:
-            return Resultado(campos, ["É uma admissão ou um desligamento?"])
+            return Resultado(campos, ["É uma admissão ou um desligamento?"], conferido=False)
         registrar: Callable[[dict[str, Any]], None] = lambda d: self._banco.registrar(pedido_id, "consulta_diretorio", d)  # noqa: E731
         conferir = self._desligamento if campos["tipo"] == "desligamento" else self._admissao
         return await self._diretorio.usar(registrar, lambda d: conferir(pedido_id, campos, d))
@@ -53,15 +62,17 @@ class Validador:
         else:
             try:
                 email = email_corporativo(campos["pessoa"])
-                problema = await self._ocupado(email, campos["pessoa"], d)
+                problema = await self._ocupado(pedido_id, email, campos["pessoa"], d)
             except ValueError:
                 problema = f'Não dá para montar o e-mail a partir de "{campos["pessoa"]}".'
             if problema:
                 perguntas.append(f"{problema} Qual é o nome completo da pessoa?")
                 campos["pessoa"] = None
 
+        gestor = None
         if texto := campos["time"]:
             time = await d.time(nome_do_time(texto))
+            gestor = time and {"nome": time["gestor"]["nome"], "email": time["gestor"]["email"]}
             campos["time"] = time["id"] if time else None
         if campos["time"] is None:
             times = ", ".join(t["nome"] for t in await d.times())
@@ -82,13 +93,13 @@ class Validador:
         if perguntas:
             return Resultado(campos, perguntas)
         assert email and campos["pessoa"]
-        return Resultado(campos, pedido=Pedido(pedido_id, "admissao", campos["pessoa"], email, campos["time"], campos["cargo"], campos["nivel"]))
+        return Resultado(campos, pedido=Pedido(pedido_id, "admissao", campos["pessoa"], email, campos["time"], campos["cargo"], campos["nivel"]), gestor=gestor)
 
-    async def _ocupado(self, email: str, nome: str, d: Consultas) -> str | None:
+    async def _ocupado(self, pedido_id: str, email: str, nome: str, d: Consultas) -> str | None:
         """Motivo para não usar o e-mail: já é de um colaborador ativo ou de outra pessoa admitida por aqui."""
         dono = await d.colaborador(email)
         if dono and dono["situacao"] == "ativo":
             return f"{dono['nome']} já está na empresa com o e-mail {email}."
-        if any(normalizar(n) != normalizar(nome) for n in self._banco.nomes_com_email(email)):
+        if await self._motor.conta_de_outra_pessoa(pedido_id, email, nome):
             return f"O e-mail {email} já é de outra pessoa."
         return None

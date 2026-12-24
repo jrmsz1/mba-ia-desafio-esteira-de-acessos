@@ -15,7 +15,7 @@ def frase(texto: str, **campos: Any) -> str:
 class ModeloFalso(BaseLlm):
     model: str = "falso"
     falhas: list[str] = []
-    """Consumidas uma por chamada: `erro`, `vazio` ou `invalido`."""
+    """Consumidas uma por chamada: `erro`, `vazio`, `invalido`, `ok` ou o JSON a devolver no lugar do que o texto traz."""
     recebidos: list[str] = []
 
     async def generate_content_async(self, llm_request: LlmRequest, stream: bool = False) -> AsyncGenerator[LlmResponse, None]:
@@ -25,5 +25,7 @@ class ModeloFalso(BaseLlm):
         falha = self.falhas.pop(0) if self.falhas else None
         if falha == "erro":
             raise ConnectionError("fora do ar")
+        if falha and falha.startswith("{"):
+            texto = f"JSON:{falha}"
         saida = {"vazio": "", "invalido": '{"tipo": "promocao"}'}.get(falha or "", texto.rsplit("JSON:", 1)[-1] if "JSON:" in texto else "{}")
         yield LlmResponse(content=types.Content(role="model", parts=[types.Part(text=saida)]), model_version="falso")

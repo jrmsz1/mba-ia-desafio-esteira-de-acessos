@@ -14,6 +14,7 @@ from google.genai import types
 from nimbus_app.application.motor import Motor
 from nimbus_app.observability.plugin import PluginDaTrilha
 from nimbus_app.persistence.banco import CAMPOS, PROCESSANDO
+from nimbus_app.workflows.esteira import texto_da_resposta
 
 log = logging.getLogger(__name__)
 APP, USUARIO, PAUSA = "esteira", "rh", "adk_request_input"
@@ -60,7 +61,7 @@ class Servico:
         self._banco.mudar_situacao(pedido_id, PROCESSANDO)
         self._banco.registrar(pedido_id, "resposta", {"pendencia_id": pendencia_id, "tipo": aberta["tipo"], "resposta": resposta})
         async with self._travas[pedido_id]:
-            await self._avancar(pedido_id, _parte(pendencia_id, resposta))
+            await self._avancar(pedido_id, _parte(aberta, resposta), aberta)
         return self._objeto(pedido_id)
 
     async def consultar(self, pedido_id: str) -> dict[str, Any]:
@@ -74,7 +75,7 @@ class Servico:
 
     # Execução no ADK
 
-    async def _avancar(self, pedido_id: str, parte: types.Part) -> None:
+    async def _avancar(self, pedido_id: str, parte: types.Part, respondida: dict[str, Any] | None = None) -> None:
         """Roda o grafo até o fim ou até a próxima pausa, e grava no domínio onde ele parou."""
         try:
             mensagem = types.Content(role="user", parts=[parte])
@@ -82,17 +83,31 @@ class Servico:
                 pass
         except Exception as e:
             log.exception("pedido %s", pedido_id)
+            if respondida and respondida["tipo"] == "dado_faltante" and not self._banco.operacoes(pedido_id):
+                self._perguntar_de_novo(pedido_id, respondida, type(e).__name__, getattr(e, "code", None))
+                return
             self._falhar(pedido_id, type(e).__name__, getattr(e, "code", None))
             return
         await self._sincronizar(pedido_id)
+
+    def _perguntar_de_novo(self, pedido_id: str, respondida: dict[str, Any], motivo: str, codigo: Any) -> None:
+        """A resposta do RH não pôde ser lida por falha nossa. Nada foi criado, então a pergunta volta, com id novo."""
+        pergunta = respondida.get("pergunta", respondida["mensagem"])
+        dados = {"tipo": "dado_faltante", "mensagem": f"Não consegui processar a resposta agora. Envie de novo, por favor. {pergunta}", "pergunta": pergunta}
+        pendencia_id = f"{pedido_id}-repetir-{len(self._banco.respostas(pedido_id))}"
+        self._banco.registrar(pedido_id, "resposta_nao_processada", {"motivo": motivo, "codigo": codigo})
+        self._abrir_pendencia(pedido_id, pendencia_id, dados)
+
+    def _abrir_pendencia(self, pedido_id: str, pendencia_id: str, dados: dict[str, Any]) -> None:
+        self._banco.abrir_pendencia(pedido_id, pendencia_id, dados)
+        self._banco.mudar_situacao(pedido_id, "aguardando_resposta")
+        self._banco.registrar(pedido_id, "pendencia", {"id": pendencia_id, **dados})
 
     async def _sincronizar(self, pedido_id: str) -> None:
         pausas, respondidas = await self._pausas(pedido_id)
         for pausa_id, dados in pausas.items():
             if pausa_id not in respondidas:
-                self._banco.abrir_pendencia(pedido_id, pausa_id, dados)
-                self._banco.mudar_situacao(pedido_id, "aguardando_resposta")
-                self._banco.registrar(pedido_id, "pendencia", {"id": pausa_id, **dados})
+                self._abrir_pendencia(pedido_id, pausa_id, dados)
                 return
         if self._banco.pedido(pedido_id)["situacao"] == PROCESSANDO:
             self._falhar(pedido_id, "SemConclusao")
@@ -124,7 +139,8 @@ class Servico:
             faltou_gravar = [p for p in pausas if p not in respondidas and p not in guardadas]
             if faltou_entregar:
                 self._banco.registrar(pedido_id, "retomada", {"pendencia_id": faltou_entregar[0]})
-                await self._avancar(pedido_id, _parte(faltou_entregar[0], guardadas[faltou_entregar[0]]))
+                pendencia = {"id": faltou_entregar[0], **pausas[faltou_entregar[0]]}
+                await self._avancar(pedido_id, _parte(pendencia, guardadas[pendencia["id"]]), pendencia)
             elif faltou_gravar:
                 await self._sincronizar(pedido_id)
             else:
@@ -137,8 +153,11 @@ class Servico:
 
     # Resposta
 
+    def existe(self, pedido_id: str) -> bool:
+        return self._banco.pedido(pedido_id) is not None
+
     def _exigir(self, pedido_id: str) -> None:
-        if self._banco.pedido(pedido_id) is None:
+        if not self.existe(pedido_id):
             raise PedidoInexistente
 
     def _objeto(self, pedido_id: str) -> dict[str, Any]:
@@ -153,8 +172,11 @@ class Servico:
         }
 
 
-def _parte(pendencia_id: str, resposta: dict[str, Any]) -> types.Part:
-    return types.Part(function_response=types.FunctionResponse(id=pendencia_id, name=PAUSA, response=resposta))
+def _parte(pendencia: dict[str, Any], resposta: dict[str, Any]) -> types.Part:
+    """A resposta de uma pausa volta ao ponto do grafo. A de uma pergunta repetida recomeça a leitura, com o que a sessão já sabe."""
+    if "pergunta" in pendencia:
+        return types.Part(text=texto_da_resposta(pendencia["pergunta"], resposta["texto"]))
+    return types.Part(function_response=types.FunctionResponse(id=pendencia["id"], name=PAUSA, response=resposta))
 
 
 def _conferir_formato(tipo: str, resposta: dict[str, Any]) -> dict[str, Any]:

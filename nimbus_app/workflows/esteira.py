@@ -32,9 +32,14 @@ def _pedido(ctx: Context) -> Pedido:
     return Pedido(**ctx.state["pedido"])
 
 
+def texto_da_resposta(pergunta: str, resposta: str) -> str:
+    """A resposta sozinha pode ser só "Dados": o modelo precisa saber o que foi perguntado."""
+    return f"Pergunta feita ao RH: {pergunta}\nResposta do RH: {resposta}"
+
+
 def criar_workflow(motor: Motor, diretorio: Diretorio, modelo: str | BaseLlm) -> Workflow:
     banco = motor.banco
-    validador = Validador(diretorio, banco)
+    validador = Validador(diretorio, motor)
 
     # Leitura e perguntas ao RH
 
@@ -43,10 +48,10 @@ def criar_workflow(motor: Motor, diretorio: Diretorio, modelo: str | BaseLlm) ->
         # A saída do agente não é um nó de código nem uma chamada HTTP: entra na trilha aqui.
         banco.registrar(pedido_id, "extracao", extraido)
         r = await validador.validar(pedido_id, ctx.state.get("campos", {}), extraido)
-        banco.gravar_campos(pedido_id, r.campos)
+        banco.gravar_campos(pedido_id, r.campos if r.conferido else {})
         if r.pedido:
             banco.registrar(pedido_id, "pedido_estruturado", r.campos | {"email": r.pedido.email})
-            return Event(output=r.campos, state={"campos": r.campos, "pedido": vars(r.pedido)}, route=r.pedido.tipo)
+            return Event(output=r.campos, state={"campos": r.campos, "pedido": vars(r.pedido), "gestor": r.gestor}, route=r.pedido.tipo)
         rodada = ctx.state.get("rodada", 0) + 1
         return Event(output=" ".join(r.perguntas), state={"campos": r.campos, "rodada": rodada, "pergunta": " ".join(r.perguntas)}, route="falta")
 
@@ -55,7 +60,7 @@ def criar_workflow(motor: Motor, diretorio: Diretorio, modelo: str | BaseLlm) ->
         yield RequestInput(interrupt_id=f"{ctx.session.id}-dado-{ctx.state['rodada']}", message=dados["mensagem"], payload=dados)
 
     def ler_resposta(ctx: Context, node_input: dict[str, Any]) -> str:
-        return f"Pergunta feita ao RH: {ctx.state['pergunta']}\nResposta do RH: {node_input['texto']}"
+        return texto_da_resposta(ctx.state["pergunta"], node_input["texto"])
 
     # Plano e execução
 
@@ -64,7 +69,7 @@ def criar_workflow(motor: Motor, diretorio: Diretorio, modelo: str | BaseLlm) ->
         motor.planejar(pedido)
         return Event(output=pedido.id, route=pedido.tipo)
 
-    async def conferir_sensiveis(ctx: Context) -> Event:
+    def conferir_sensiveis(ctx: Context) -> Event:
         """Os acessos comuns já foram tentados. Só incomoda o gestor se eles deram certo e há o que aprovar."""
         operacoes = banco.operacoes(ctx.session.id)
         espera = [o.acesso for o in operacoes if o.estado is Estado.AWAITING_APPROVAL]
@@ -72,14 +77,14 @@ def criar_workflow(motor: Motor, diretorio: Diretorio, modelo: str | BaseLlm) ->
         if not espera or falhou:
             return Event(output="nada a aprovar", route="seguir")
         pedido = _pedido(ctx)
-        time = await diretorio.usar(lambda d: banco.registrar(pedido.id, "consulta_diretorio", d), lambda d: d.time(pedido.time))
-        gestor = time["gestor"]
+        # O gestor veio do diretório junto com o time: uma queda do diretório agora não atrapalha.
+        gestor = ctx.state["gestor"]
         acessos = [{"sistema": a.sistema, "recurso": a.recurso} for a in espera]
         lista = ", ".join(f"{a.recurso} ({a.sistema})" for a in espera)
         dados = {
             "tipo": "aprovacao",
             "mensagem": f"{gestor['nome']}, você aprova para {pedido.pessoa}: {lista}?",
-            "gestor": {"nome": gestor["nome"], "email": gestor["email"]},
+            "gestor": gestor,
             "acessos": acessos,
         }
         return Event(output="aguardando o gestor", state={"aprovacao": dados}, route="aprovar")

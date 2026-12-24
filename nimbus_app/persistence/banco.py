@@ -91,6 +91,11 @@ class Banco:
         linha = self._conexao.execute("SELECT * FROM pedidos WHERE id = ?", (pedido_id,)).fetchone()
         return dict(linha) if linha else None
 
+    def textos_do_rh(self, pedido_id: str) -> str:
+        """Tudo o que o RH escreveu neste pedido: o texto inicial e as respostas."""
+        inicial = self._conexao.execute("SELECT texto FROM pedidos WHERE id = ?", (pedido_id,)).fetchone()["texto"]
+        return "\n".join([inicial, *(r["texto"] for r in self.respostas(pedido_id).values() if "texto" in r)])
+
     def mudar_situacao(self, pedido_id: str, situacao: str) -> None:
         self._conexao.execute("UPDATE pedidos SET situacao = ? WHERE id = ?", (situacao, pedido_id))
 
